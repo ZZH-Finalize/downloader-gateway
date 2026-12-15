@@ -132,6 +132,7 @@ class GetSettingsResponse(BaseModel):
     network: system_settings.NetworkSettings
     resolver: system_settings.ResolverSettings
     downloader: system_settings.DownloaderSettings
+    postprocess: system_settings.PostProcessSettings
     plugins: dict[str, Any]
 
 @app.get('/api/settings')
@@ -141,6 +142,7 @@ def get_settings() -> GetSettingsResponse:
         network=system_settings.network,
         resolver=system_settings.resolver,
         downloader=system_settings.downloader,
+        postprocess=system_settings.postprocess,
         plugins=system_settings.plugins
     )
 

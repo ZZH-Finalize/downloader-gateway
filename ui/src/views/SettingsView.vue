@@ -52,6 +52,7 @@ import {
   fetchSettings,
   modifySetting,
 } from '../api'
+import { dereferenceSchema } from '../utils/schema'
 
 const SYSTEM_KEY = '__system__'
 
@@ -94,7 +95,7 @@ async function loadCurrent() {
 
   try {
     if (item === SYSTEM_KEY) {
-      schema.value = await fetchSystemSchema()
+      schema.value = dereferenceSchema(await fetchSystemSchema())
       // 系统设置: 按 schema 顶层分组组装当前值
       const sections = Object.keys(schema.value.properties || {})
       const value = {}
@@ -103,7 +104,7 @@ async function loadCurrent() {
       }
       model.value = value
     } else {
-      schema.value = await fetchPluginSchema(item)
+      schema.value = dereferenceSchema(await fetchPluginSchema(item))
       model.value = originalSettings?.plugins?.[item] ?? {}
     }
   } catch (e) {
@@ -241,5 +242,10 @@ onMounted(async () => {
   margin-top: 24px;
   display: flex;
   gap: 12px;
+}
+
+/* 隐藏 json-editor 内部渲染的 Submit 按钮所在的表单项 */
+.settings-content :deep(form > .el-form-item:last-child) {
+  display: none;
 }
 </style>

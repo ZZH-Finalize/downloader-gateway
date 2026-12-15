@@ -48,6 +48,22 @@
                     "kind": "test",
                     "isDefault": true
                 }
+            },
+            {
+                "label": "docker build v0.2",
+                "type": "shell",
+                "command": "docker build -t zzhfinalize/downloader-gateway:v0.2 .",
+                "options": {
+                    "cwd": "${workspaceFolder}"
+                }
+            },
+            {
+                "label": "docker tag latest",
+                "type": "shell",
+                "command": "docker tag zzhfinalize/downloader-gateway:v0.2 zzhfinalize/downloader-gateway:latest",
+                "options": {
+                    "cwd": "${workspaceFolder}"
+                }
             }
         ]
     },

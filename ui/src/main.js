@@ -4,6 +4,7 @@ import 'element-plus/dist/index.css'
 import JsonEditor from 'vue-json-ui-editor'
 import App from './App.vue'
 import router from './router'
+import ScalarArrayEditor from './components/ScalarArrayEditor.vue'
 import './style.css'
 
 const app = createApp(App)
@@ -34,6 +35,14 @@ JsonEditor.setComponent('error', 'el-alert', ({ vm }) => ({
 }))
 JsonEditor.setComponent('arrayadd', 'el-button')
 JsonEditor.setComponent('arrayremove', 'el-button')
+// 标量数组(如 list[str])的行式编辑器
+JsonEditor.setComponent('arraygroup', ScalarArrayEditor, ({ field }) => ({
+  disabled: field.disabled || field.readOnly,
+}))
+// 隐藏编辑器自带的 Submit 按钮(页面有自己的保存/重置按钮)
+JsonEditor.setComponent('button', 'el-button', () => ({
+  style: { display: 'none' },
+}))
 
 app.use(ElementPlus)
 app.use(router)
