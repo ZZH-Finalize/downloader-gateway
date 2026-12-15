@@ -89,6 +89,7 @@ WORKDIR /app
 COPY main.py api.py plugin.py capability.py task.py worker.py log.py dirs.py \
      system_settings.py standard_values.py docker-entrypoint.sh ./
 COPY plugins/ ./plugins/
+COPY ui/dist/ ./ui/dist/
 RUN chmod +x docker-entrypoint.sh
 
 ENV PATH="/opt/venv/bin:$PATH" \

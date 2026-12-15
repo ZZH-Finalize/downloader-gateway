@@ -222,3 +222,4 @@ __marimo__/
 data/
 tmp/
 media/
+ui/node_modules/
