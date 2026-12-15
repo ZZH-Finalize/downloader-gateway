@@ -98,10 +98,6 @@ class AppSettings(BaseSettings):
                                     *args, **kwargs):
         return (YamlConfigSettingsSource(settings_cls), init_settings)
 
-    def gen_schema(self):
-        with open(dirs.SETTINGS_SCHEMA_FILE, 'w', encoding='utf-8') as f:
-            json.dump(self.model_json_schema(), f)
-
     def save(self):
         yaml = YAML()
         yaml.indent(mapping=2, sequence=4, offset=2)
@@ -117,9 +113,6 @@ resolver = __app.resolver
 downloader = __app.downloader
 postprocess = __app.postprocess
 plugins: dict[str, Any] = {}
-
-def gen_schema():
-    __app.gen_schema()
 
 def save():
     __app.save()

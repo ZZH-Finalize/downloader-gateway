@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 def parse_args():
     parser = ArgumentParser('all-in-one-downloader', description='全能下载器')
 
-    parser.add_argument('-p', '--port', dest='port', help='listen port', type=int, 
+    parser.add_argument('-p', '--port', dest='port', help='listen port', type=int,
                         default=system_settings.network.port)
     parser.add_argument('--proxy', help='resolve and download proxy', dest='proxy',
                         type=str, default=system_settings.network.proxy)
@@ -27,7 +27,6 @@ async def main():
     system_settings.network.proxy = args.proxy
 
     await plugin.loads()
-    system_settings.gen_schema()
 
     import uvicorn
 

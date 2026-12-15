@@ -32,10 +32,6 @@ class Task:
 
         # 工作协程
         self.worker: asyncio.Task | None = None
-        # 暂停控制
-        self.continue_evt = asyncio.Event()
-        # 完成控制
-        self.complete_evt = asyncio.Event()
 
     def __del__(self):
         self.cancel()
@@ -75,7 +71,6 @@ class Task:
         if self.worker is not None:
             self.worker.cancel()
             self.worker = None
-        self.complete_evt.set()
 
     def __remove_cwd(self):
         shutil.rmtree(self.working_dir, ignore_errors=True)
