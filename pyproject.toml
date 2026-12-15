@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/"]
+
+[project]
+name = "downloader-gateway"
+version = "0.0.1"
+description = "插件化的多渠道视频下载网关：接收 IM/接口消息，调度解析、下载、探测与后处理能力，归档到 NAS 媒体库。"
+readme = "README.md"
+requires-python = ">=3.15"
+license = { text = "GPL-3.0" }
+
+authors = [{ name = "zzh-finalize", email = "1462207500@qq.com" }]
+
+maintainers = [{ name = "zzh-finalize", email = "1462207500@qq.com" }]
+
+keywords = ["yt-dlp", "download", "gateway", "nas", "im", "media", "plugin"]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Video",
+    "Topic :: System :: Archiving",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
+dependencies = [
+    "fastapi>=0.162.2",
+    "platformdirs>=4.14.5",
+    "pydantic>=2.14.3",
+    "pydantic-settings[yaml]>=2.16.2",
+    "qbotsdk>=1.2.0",
+    "ruamel-yaml>=0.19.1",
+    "uvicorn[standard]>=0.54.0",
+]
+

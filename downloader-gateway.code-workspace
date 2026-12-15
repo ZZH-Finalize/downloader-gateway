@@ -1,0 +1,71 @@
+{
+    "folders": [
+        {
+            "path": ".",
+        }
+    ],
+    "settings": {
+        "replacerules.rules": {
+            "remove header number": {
+                "find": "^(#+) [0-9\\.]+",
+                "replace": "$1"
+            }
+        },
+        "python-envs.defaultEnvManager": "ms-python.python:venv",
+        "files.exclude": {
+            "**/.git": true,
+            "**/.svn": true,
+            "**/.hg": true,
+            "**/.jj": true,
+            "**/.DS_Store": true,
+            "**/Thumbs.db": true,
+            ".venv": true,
+            "**/__pycache__": true,
+        }
+    },
+    "tasks": {
+        "version": "2.0.0",
+        "tasks": [
+            {
+                "label": "run",
+                "command": "uv",
+                "type": "shell",
+                "args": [
+                    "run",
+                    "main.py",
+                    // "-v", "DEBUG"
+                ],
+                "options": {
+                    "cwd": "${workspaceFolder}"
+                },
+                "problemMatcher": [
+                    "$python"
+                ],
+                "presentation": {
+                    "reveal": "always"
+                },
+                "group": {
+                    "kind": "test",
+                    "isDefault": true
+                }
+            }
+        ]
+    },
+    "launch": {
+        "version": "0.2.0",
+        "configurations": [
+            {
+                "name": "Launch",
+                "type": "debugpy",
+                "request": "launch",
+                "clientOS": "windows",
+                "console": "internalConsole",
+                "justMyCode": true,
+                "cwd": "${workspaceFolder}",
+                "program": "main.py",
+                "args": []
+            }
+        ],
+        "compounds": []
+    }
+}

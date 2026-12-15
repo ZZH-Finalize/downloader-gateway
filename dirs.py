@@ -1,0 +1,37 @@
+from pathlib import Path
+
+PLUGIN_PATH = Path('plugins')
+
+DATA_PATH = Path('data')
+TMP_PATH = Path('tmp')
+MEDIA_PATH = Path('media')
+
+TASK_WORKING_PATH = DATA_PATH / 'tasks'
+LOG_PATH = TMP_PATH / 'log'
+SETTINGS_PATH = DATA_PATH / 'settings'
+SETTINGS_FILE = SETTINGS_PATH / 'settings.yaml'
+SETTINGS_SCHEMA_FILE = SETTINGS_PATH / 'settings-schema.json'
+
+PLUGIN_DATA_PATH = DATA_PATH / PLUGIN_PATH
+PLUGIN_SETTINGS_PATH = SETTINGS_PATH / PLUGIN_PATH
+PLUGIN_TMP_PATH = TMP_PATH / PLUGIN_PATH
+PLUGIN_LOG_PATH = LOG_PATH / PLUGIN_PATH
+
+dirs = [
+    PLUGIN_PATH,
+
+    DATA_PATH,
+    TMP_PATH,
+
+    TASK_WORKING_PATH,
+    LOG_PATH,
+    SETTINGS_PATH,
+
+    PLUGIN_DATA_PATH,
+    PLUGIN_SETTINGS_PATH,
+    PLUGIN_TMP_PATH,
+    PLUGIN_LOG_PATH,
+]
+
+for dir in dirs:
+    dir.mkdir(parents=True, exist_ok=True)

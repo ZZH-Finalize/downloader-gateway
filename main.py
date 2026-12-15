@@ -1,0 +1,51 @@
+import asyncio, logging
+import plugin, capability, system_settings, task, log, api
+
+from argparse import ArgumentParser
+
+def parse_args():
+    parser = ArgumentParser('all-in-one-downloader', description='全能下载器')
+
+    parser.add_argument('-p', '--port', dest='port', help='listen port', type=int, 
+                        default=system_settings.network.port)
+    parser.add_argument('--proxy', help='resolve and download proxy', dest='proxy',
+                        type=str, default=system_settings.network.proxy)
+    parser.add_argument('-v', '--verbose', dest='verbose', help='log level', type=str,
+                        choices=logging.getLevelNamesMapping().keys(), default='INFO')
+
+    return parser.parse_args()
+
+async def main():
+    args = parse_args()
+
+    log.main.info(f'logging level: {args.verbose}')
+    log.main.setLevel(args.verbose)
+    log.plugin.setLevel(args.verbose)
+
+    system_settings.network.port = args.port
+    log.main.info(f'proxy: {args.proxy}')
+    system_settings.network.proxy = args.proxy
+
+    await plugin.loads()
+    system_settings.gen_schema()
+
+    import uvicorn
+
+    log.main.info(f'starting server')
+    config = uvicorn.Config(api.app,
+                            host='0.0.0.0',
+                            port=system_settings.network.port,
+                            log_level=args.verbose)
+    server = uvicorn.Server(config)
+
+    try:
+        await server.serve()
+    finally:
+        system_settings.save()
+
+if __name__ == '__main__':
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass
+

@@ -1,0 +1,119 @@
+import asyncio, re
+import log, system_settings, worker, dirs
+import standard_values as stv
+
+from plugin import Plugin
+from pathlib import Path
+from capability import *
+from pydantic import BaseModel, Field
+from enum import StrEnum
+
+class TaskField(StrEnum):
+    URL = 'url'
+    TITLE = 'title'
+    FILE = 'file'
+    AUTHOR = 'author'
+    DURATION = 'duration'
+    SIZE = 'size'
+    PLATFORM = 'platform'
+    CONTAINER = 'container'
+    CODEC = 'codec'
+    BITRATE = 'bitrate'
+    HEIGHT = 'height'
+    WIDTH = 'width'
+
+class MatchOperator(StrEnum):
+    # equal
+    EQ = 'EQ'
+    # not equal
+    NEQ = 'NEQ'
+    # greater than
+    GT = 'GT'
+    # less than
+    LT = 'LT'
+    # greater than or equal to
+    GE = 'GE'
+    # less than or equal to
+    LE = 'LE'
+    # contains
+    CONTAINS = 'CONTAINS'
+    # not contains
+    NOT_CONTAINS = 'NOT_CONTAINS'
+    # starts with
+    STARTS_WITH = 'STARTS_WITH'
+    # ends with
+    ENDS_WITH = 'ENDS_WITH'
+    # regex
+    REGEX = 'REGEX'
+
+op_map = {
+    MatchOperator.EQ: lambda x, y: x == y,
+    MatchOperator.NEQ: lambda x, y: x != y,
+    MatchOperator.GT: lambda x, y: int(x) > int(y),
+    MatchOperator.LT: lambda x, y: int(x) < int(y),
+    MatchOperator.GE: lambda x, y: int(x) >= int(y),
+    MatchOperator.LE: lambda x, y: int(x) <= int(y),
+    MatchOperator.CONTAINS: lambda x, y: y in x,
+    MatchOperator.NOT_CONTAINS: lambda x, y: y not in x,
+    MatchOperator.STARTS_WITH: lambda x, y: x.startswith(y),
+    MatchOperator.ENDS_WITH: lambda x, y: x.endswith(y),
+    MatchOperator.REGEX: lambda x, y: bool(re.search(y, x)),
+}
+
+class RuleOperator(StrEnum):
+    AND = 'AND'
+    OR = 'OR'
+    NOT = 'NOT'
+
+class Match(BaseModel):
+    field: TaskField
+    op: MatchOperator
+    value: str
+
+    path: str
+
+class Rule(BaseModel):
+    match1: Match
+    op: RuleOperator
+    match2: Match
+
+class Settings(system_settings.PluginSettings):
+    rules: list[Match] = Field(default_factory=list)
+
+    fallback_path: str = '{platform}/{author}/{title}'
+
+class PluginMain(Plugin[Settings]):
+    author: str = 'ZZH-Finalize'
+    description: str = '文件分类'
+    version: str = '0.0.1'
+
+    settings: Settings = Field(default_factory=Settings)
+
+    def on_load(self) -> None:
+        self.regist_capability(FileClassifier)
+
+    def on_unload(self) -> None:
+        ...
+
+
+class FileClassifier(FileManagerCapability[PluginMain]):
+    async def run(self, media_file: Path, info: dict):
+        use_path = self.plugin.settings.fallback_path
+
+        for rule in self.plugin.settings.rules:
+            if op_map[rule.op](info[rule.field], rule.value):
+                self.logger.info(f'命中规则: {rule}')
+                use_path = rule.path
+                break
+
+        self.logger.debug(f'info: {info}')
+        self.logger.debug(f'use_path: {use_path}')
+
+        final_path = dirs.MEDIA_PATH / use_path.format(**info)
+        final_path.mkdir(parents=True, exist_ok=True)
+
+        task_dir = media_file.parent
+        for file in task_dir.iterdir():
+            file.move_into(final_path)
+
+        return final_path
