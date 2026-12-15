@@ -1,4 +1,4 @@
-import asyncio, shutil
+import asyncio, shutil, time
 from xml.sax.handler import property_declaration_handler
 import log, dirs, system_settings
 
@@ -20,9 +20,15 @@ class Task:
 
         # 运行时数据 & 状态
         self._notify: NotifyCB | None = None
-        self.progress = 0
         self._info: MediaInfo | None = None
         self.output_file = Path()
+
+        # 百分比进度
+        self.progress = 0.0
+        # Bytes/s
+        self.speed = 0.0
+        # 剩余时间(单位: 秒)
+        self.eta = 0.0
 
         # 工作协程
         self.worker: asyncio.Task | None = None
@@ -35,8 +41,13 @@ class Task:
         self.cancel()
 
     async def notify(self, message: str):
-        if self._notify is not None:
+        if self._notify is None:
+            return
+
+        try:
             await self._notify(message)
+        except Exception as e:
+            log.main.exception(f'任务 [{self.id}] 通知失败')
 
     def record_info(self, download: DownloadResult, probe: ProbeResult):
         self._info = MediaInfo(
@@ -49,6 +60,16 @@ class Task:
     @property
     def info(self) -> MediaInfo | None:
         return self._info
+
+    def update_progress(self, progress: float | None, speed: float | None, eta: float | None):
+        if progress is not None:
+            self.progress = progress
+
+        if speed is not None:
+            self.speed = speed
+
+        if eta is not None:
+            self.eta = eta
 
     def cancel(self):
         if self.worker is not None:

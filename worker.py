@@ -52,7 +52,7 @@ async def download(link_type: stv.LinkType, _task: task.Task):
     if not cap.link_types & link_type:
         raise capability.DownloadError(f'plugin {downloader_plugin} unable to handle link type {link_type.name}')
 
-    return await cap.run(_task.url, _task.working_dir)
+    return await cap.run(_task.url, _task.working_dir, _task.update_progress)
 
 async def probe(_task: task.Task) -> capability.ProbeResult:
     _task.status = task.TaskStatus.PROBING

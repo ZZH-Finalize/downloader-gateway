@@ -68,7 +68,7 @@ class NetworkSettings(Settings):
     proxy: str = ''
 
 class ResolverSettings(Settings):
-    ids: list[str] = ['yt-dlp']
+    ids: list[str] = []
 
 class DownloaderSettings(Settings):
     https: str = 'yt-dlp'

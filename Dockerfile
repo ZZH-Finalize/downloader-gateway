@@ -87,20 +87,30 @@ COPY --from=builder /opt/venv                       /opt/venv
 
 WORKDIR /app
 COPY main.py api.py plugin.py capability.py task.py worker.py log.py dirs.py \
-     system_settings.py standard_values.py ./
+     system_settings.py standard_values.py docker-entrypoint.sh ./
 COPY plugins/ ./plugins/
+RUN chmod +x docker-entrypoint.sh
 
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    SERVER_HOST=0.0.0.0 \
+    SERVER_PORT=7000 \
+    LOG_LEVEL=info \
+    ALL_PROXY= \
+    HTTPS_PROXY= \
+    HTTP_PROXY=
 
-# 仅创建用户/写目录，非安装操作；NAS 卷注意 uid 对齐后再放开 USER
+# 创建非 root 用户及写目录；挂载 NAS 卷时注意宿主侧 uid 与 appuser 对齐
 RUN useradd --create-home --shell /usr/sbin/nologin appuser \
     && mkdir -p data tmp media \
     && chown appuser:appuser data tmp media
-# USER appuser
 
-EXPOSE 7000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7000/docs')" || exit 1
+USER appuser
+
+ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["python", "main.py"]
+
+EXPOSE ${SERVER_PORT}
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${SERVER_PORT}/docs')" || exit 1

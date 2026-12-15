@@ -3,7 +3,7 @@ import log, logging, system_settings
 import standard_values as stv
 
 from pathlib import Path
-from typing import TYPE_CHECKING, cast, Generic, TypeVar, TypeGuard, Callable
+from typing import TYPE_CHECKING, cast, Generic, TypeVar, TypeGuard, Callable, Awaitable
 from pydantic import BaseModel, ConfigDict
 from abc import abstractmethod, ABC
 
@@ -17,6 +17,7 @@ __all__ = [
     'ResolveCapability',
     'ResolveError',
 
+    'PROGRESS_CB',
     'DownloadResult',
     'DownloadCapability',
     'DownloadError',
@@ -121,10 +122,12 @@ class DownloadResult(BaseModel):
     # 输出文件名
     output_file: Path
 
+type PROGRESS_CB = Callable[[float | None, float | None, float | None], None]
+
 # 下载能力, 在下载时才会调用一次, 属于任务型能力
 class DownloadCapability(LinkProcessCapability[P]):
     @abstractmethod
-    async def run(self, url: str, working_dir: Path) -> DownloadResult:
+    async def run(self, url: str, working_dir: Path, progress_cb: PROGRESS_CB) -> DownloadResult:
         raise NotImplementedError
 
 class DownloadError(CapabilityError):

@@ -30,7 +30,7 @@ class Settings(system_settings.PluginSettings):
 
     audio_format: str = 'opus'
 
-async def pump(logger: log.Logger, stream: asyncio.StreamReader | None):
+async def pump(logger: log.Logger, stream: asyncio.StreamReader | None, progress_cb: PROGRESS_CB):
     if stream is None:
         return
 
@@ -40,7 +40,22 @@ async def pump(logger: log.Logger, stream: asyncio.StreamReader | None):
         if not line:
             return
 
-        logger.info(line)
+        if line.startswith('progress:'):
+            logger.debug(line)
+            line = line.removeprefix('progress:')
+            progress_part = line.split('|')
+            if len(progress_part) == 3:
+                percent, speed, eta = None, None, None
+                try:
+                    percent = float(progress_part[0].removesuffix('%'))
+                    speed = float(progress_part[1])
+                    eta = float(progress_part[2])
+                except ValueError:
+                    pass
+                finally:
+                    progress_cb(percent, speed, eta)
+        else:
+            logger.info(line)
 
 async def drain(stream: asyncio.StreamReader | None):
     if stream is None:
@@ -68,6 +83,7 @@ async def run_process(url, working_dir: Path, plugin: PluginMain):
             '--color', 'never',
             '-t', settings.container,
             '-o', '%(title)s.%(ext)s',
+            '--remote-components', 'ejs:github',
 
             # '--simulate',
             # '--print', 'after_move:filepath',
@@ -90,7 +106,7 @@ async def run_process(url, working_dir: Path, plugin: PluginMain):
             # Verbosity and Simulation Options:
             '--progress',
             '--newline',
-            '--progress-template', 'download:%(progress._percent_str)s|%(progress.speed)s|%(progress.eta)s',
+            '--progress-template', 'download:progress:%(progress._percent_str)s|%(progress.speed)s|%(progress.eta)s',
 
             # Video Format Options:
             # '--format', '',
@@ -140,9 +156,9 @@ async def run_process(url, working_dir: Path, plugin: PluginMain):
         stderr = asyncio.subprocess.PIPE,
     )
 
-async def exec_and_collect(logger: log.Logger, proc: asyncio.subprocess.Process):
+async def exec_and_collect(logger: log.Logger, proc: asyncio.subprocess.Process, progress_cb: PROGRESS_CB):
     stream_tasks = [
-        asyncio.create_task(pump(logger, proc.stdout)),
+        asyncio.create_task(pump(logger, proc.stdout, progress_cb)),
         asyncio.create_task(drain(proc.stderr))
     ]
 
@@ -168,9 +184,9 @@ class PluginMain(Plugin[Settings]):
 class Downloader(DownloadCapability[PluginMain]):
     link_types: stv.LinkType = stv.LinkType.HTTPS
 
-    async def run(self, url: str, working_dir: Path) -> DownloadResult:
+    async def run(self, url: str, working_dir: Path, progress_cb: PROGRESS_CB) -> DownloadResult:
         proc = await run_process(url, working_dir, self.plugin)
-        returncode, err_msg = await exec_and_collect(self.logger, proc)
+        returncode, err_msg = await exec_and_collect(self.logger, proc, progress_cb)
 
         if returncode != 0:
             if err_msg is not None:

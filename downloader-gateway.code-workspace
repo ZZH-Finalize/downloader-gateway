@@ -33,7 +33,7 @@
                 "args": [
                     "run",
                     "main.py",
-                    // "-v", "DEBUG"
+                    "-v", "DEBUG"
                 ],
                 "options": {
                     "cwd": "${workspaceFolder}"
