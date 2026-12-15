@@ -109,7 +109,11 @@ class FileClassifier(FileManagerCapability[PluginMain]):
         self.logger.debug(f'info: {info}')
         self.logger.debug(f'use_path: {use_path}')
 
-        final_path = dirs.MEDIA_PATH / use_path.format(**info)
+        if use_path.startswith('/'):
+            final_path = Path(use_path.format(**info))
+        else:
+            final_path = dirs.MEDIA_PATH / use_path.format(**info)
+
         final_path.mkdir(parents=True, exist_ok=True)
 
         task_dir = media_file.parent
