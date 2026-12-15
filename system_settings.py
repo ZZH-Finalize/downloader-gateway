@@ -1,3 +1,4 @@
+from ast import TypeVar
 import inspect, dirs, json
 from typing_extensions import Unpack
 
@@ -38,7 +39,6 @@ class PluginSettings(BaseSettings):
 
         cls.__plugin_name = Path(inspect.getfile(cls)).parent.name
         cls.__config_file = dirs.PLUGIN_SETTINGS_PATH / f'{cls.__plugin_name}.yaml'
-        cls.__schema_file = dirs.PLUGIN_SETTINGS_PATH / f'{cls.__plugin_name}-schema.json'
 
     @classmethod
     def settings_customise_sources(cls, settings_cls: Type[BaseSettings],
@@ -48,10 +48,6 @@ class PluginSettings(BaseSettings):
             YamlConfigSettingsSource(settings_cls, yaml_file=cls.__config_file),
             init_settings,
         )
-
-    def gen_schema(self):
-        with open(self.__schema_file, 'w', encoding='utf-8') as f:
-            json.dump(self.model_json_schema(), f)
 
     def save(self):
         yaml = YAML()
@@ -112,9 +108,16 @@ network = __app.network
 resolver = __app.resolver
 downloader = __app.downloader
 postprocess = __app.postprocess
-plugins: dict[str, Any] = {}
+
+plugins: dict[str, PluginSettings] = {}
 
 def save():
     __app.save()
     for plugin in plugins.values():
         plugin.save()
+
+def get_schema(plugin_id: str | None) -> dict[str, Any]:
+    if plugin_id is None:
+        return __app.model_json_schema()
+    else:
+        return plugins[plugin_id].model_json_schema()

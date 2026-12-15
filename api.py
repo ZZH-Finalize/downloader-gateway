@@ -25,17 +25,63 @@ async def download(args: DownloadArgs) -> DownloadResponse:
 
     return DownloadResponse(task_id=_task.id)
 
+class GetTaskResponse(BaseModel):
+    task_id: str
+    status: str
+    progress: float
+    speed: float
+    eta: float
+
+@app.get(
+    '/api/task',
+)
+async def get_tasks() -> list[GetTaskResponse]:
+    return [
+        GetTaskResponse(
+            task_id=_task.id,
+            status=_task.status,
+            progress=_task.progress,
+            speed=_task.speed,
+            eta=_task.eta,
+        ) for _task in task.list()
+    ]
+
+@app.get(
+    '/api/task/{task_id}',
+    responses={
+        404: {'description': 'task not found'},
+    }
+)
+async def get_task(task_id: str) -> GetTaskResponse:
+    log.main.info(f'get task: {task_id}')
+    try:
+        _task = task.get(task_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail='task not found')
+    except Exception as e:
+        log.main.error(e)
+        raise HTTPException(status_code=500, detail=str(e))
+
+    return GetTaskResponse(
+        task_id=_task.id,
+        status=_task.status,
+        progress=_task.progress,
+        speed=_task.speed,
+        eta=_task.eta,
+    )
+
 @app.delete(
     '/api/task/{task_id}',
     responses={
         404: {'description': 'task not found'},
     }
 )
-def cancel_task(task_id: str):
+async def cancel_task(task_id: str):
     log.main.info(f'cancel task: {task_id}')
     try:
         _task = task.remove(task_id)
         _task.cancel()
+        await _task.notify(f'任务 [{_task.id}] 已取消!')
     except KeyError:
         raise HTTPException(status_code=404, detail='task not found')
     except Exception as e:
@@ -97,3 +143,22 @@ class GetPluginsResponse(BaseModel):
 @app.get('/api/plugins')
 def get_plugins() -> GetPluginsResponse:
     return GetPluginsResponse(plugins=list(plugin.all()))
+
+@app.get('/api/schema')
+def get_main_schema() -> dict[str, Any]:
+    return system_settings.get_schema(None)
+
+@app.get(
+    '/api/schema/{plugin_id}',
+    responses={
+        404: {'description': 'plugin not found'},
+    }
+)
+def get_schema(plugin_id: str) -> dict[str, Any]:
+    try:
+        schema = system_settings.get_schema(plugin_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail='plugin not found')
+
+    return schema
+
