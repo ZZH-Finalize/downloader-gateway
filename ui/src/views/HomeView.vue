@@ -42,7 +42,7 @@
         <el-table-column label="进度" min-width="200">
           <template #default="{ row }">
             <el-progress
-              :percentage="Math.round((row.progress || 0) * 100)"
+              :percentage="Math.round(row.progress || 0)"
               :status="progressStatus(row.status)"
             />
           </template>

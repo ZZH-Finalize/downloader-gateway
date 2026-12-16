@@ -30,6 +30,12 @@ class Settings(system_settings.PluginSettings):
 
     audio_format: str = 'opus'
 
+def conv_float_safe(v: str) -> float | None:
+    try:
+        return float(v)
+    except ValueError:
+        return None
+
 async def pump(logger: log.Logger, stream: asyncio.StreamReader | None, progress_cb: PROGRESS_CB):
     if stream is None:
         return
@@ -45,15 +51,11 @@ async def pump(logger: log.Logger, stream: asyncio.StreamReader | None, progress
             line = line.removeprefix('progress:')
             progress_part = line.split('|')
             if len(progress_part) == 3:
-                percent, speed, eta = None, None, None
-                try:
-                    percent = float(progress_part[0].removesuffix('%'))
-                    speed = float(progress_part[1])
-                    eta = float(progress_part[2])
-                except ValueError:
-                    pass
-                finally:
-                    progress_cb(percent, speed, eta)
+                percent = conv_float_safe(progress_part[0].removesuffix('%'))
+                speed = conv_float_safe(progress_part[1])
+                eta = conv_float_safe(progress_part[2])
+
+                progress_cb(percent, speed, eta)
         else:
             logger.info(line)
 
