@@ -103,12 +103,18 @@ ENV PATH="/opt/venv/bin:$PATH" \
     HTTPS_PROXY= \
     HTTP_PROXY=
 
-# 创建非 root 用户及写目录；挂载 NAS 卷时注意宿主侧 uid 与 appuser 对齐
+# 创建非 root 用户及写目录；PUID/PGID 模式下由 entrypoint 调整属主后降权运行
 RUN useradd --create-home --shell /usr/sbin/nologin appuser \
     && mkdir -p data tmp media \
     && chown appuser:appuser data tmp media
 
-USER appuser
+# PUID/PGID：设为宿主目录属主的 uid/gid（宿主执行 id -u / id -g 查看），
+# 保证 bind mount / named volume 的写权限；默认 1000 与 appuser 一致
+ENV PUID=1000 \
+    PGID=1000
+
+# 注意：不设置 USER，容器以 root 启动，
+# docker-entrypoint.sh 按 PUID/PGID 调整 appuser 的 uid/gid 后降权运行主进程
 
 ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["python", "main.py"]
