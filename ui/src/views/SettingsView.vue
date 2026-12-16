@@ -100,12 +100,14 @@ async function loadCurrent() {
       const sections = Object.keys(schema.value.properties || {})
       const value = {}
       for (const section of sections) {
-        value[section] = originalSettings?.[section] ?? {}
+        value[section] = structuredClone(originalSettings?.[section] ?? {})
       }
       model.value = value
     } else {
       schema.value = dereferenceSchema(await fetchPluginSchema(item))
-      model.value = originalSettings?.plugins?.[item] ?? {}
+      // 必须深拷贝: json-editor 会原地修改传入的对象,
+      // 若与 originalSettings 共享引用, 快照会被同步污染, 导致保存时检测不到变更
+      model.value = structuredClone(originalSettings?.plugins?.[item] ?? {})
     }
   } catch (e) {
     ElMessage.error(`加载设置失败: ${e.response?.data?.detail || e.message}`)
