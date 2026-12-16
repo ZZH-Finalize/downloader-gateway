@@ -7,7 +7,7 @@ packages = ["src/"]
 
 [project]
 name = "downloader-gateway"
-version = "0.0.1"
+version = "0.2"
 description = "插件化的多渠道视频下载网关：接收 IM/接口消息，调度解析、下载、探测与后处理能力，归档到 NAS 媒体库。"
 readme = "README.md"
 requires-python = ">=3.15"
