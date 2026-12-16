@@ -33,7 +33,10 @@
                 "args": [
                     "run",
                     "main.py",
-                    "-v", "DEBUG"
+                    "-v",
+                    "DEBUG",
+                    "--host",
+                    "127.0.0.1"
                 ],
                 "options": {
                     "cwd": "${workspaceFolder}"
@@ -50,9 +53,57 @@
                 }
             },
             {
-                "label": "docker build v0.2",
+                "label": "npm install",
                 "type": "shell",
-                "command": "docker build -t zzhfinalize/downloader-gateway:v0.2 .",
+                "command": "npm",
+                "args": [
+                    "install"
+                ],
+                "options": {
+                    "cwd": "ui",
+                    "statusbar": {
+                        "hide": true
+                    }
+                },
+            },
+            {
+                "label": "npm build",
+                "type": "shell",
+                "command": "npm",
+                "dependsOn": "npm install",
+                "args": [
+                    "run",
+                    "build"
+                ],
+                "options": {
+                    "cwd": "ui"
+                }
+            },
+            {
+                "label": "docker build",
+                "type": "shell",
+                "command": "docker",
+                "args": [
+                    "build",
+                    "-t",
+                    "zzhfinalize/downloader-gateway:v${selectedText}",
+                    "."
+                ],
+                "options": {
+                    "cwd": "${workspaceFolder}"
+                }
+            },
+            {
+                "label": "docker run",
+                "type": "shell",
+                "command": "docker",
+                "args": [
+                    "run",
+                    "--rm",
+                    "--network",
+                    "host",
+                    "zzhfinalize/downloader-gateway:v${selectedText}"
+                ],
                 "options": {
                     "cwd": "${workspaceFolder}"
                 }
@@ -60,7 +111,12 @@
             {
                 "label": "docker tag latest",
                 "type": "shell",
-                "command": "docker tag zzhfinalize/downloader-gateway:v0.2 zzhfinalize/downloader-gateway:latest",
+                "command": "docker",
+                "args": [
+                    "tag",
+                    "zzhfinalize/downloader-gateway:v${selectedText}",
+                    "zzhfinalize/downloader-gateway:latest"
+                ],
                 "options": {
                     "cwd": "${workspaceFolder}"
                 }

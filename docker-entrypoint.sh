@@ -11,7 +11,8 @@ if [ -n "$SERVER_PORT" ]; then
 fi
 
 if [ -n "$LOG_LEVEL" ]; then
-    CMD_ARGS="$CMD_ARGS --verbose $LOG_LEVEL"
+    LOG_LEVEL_UPPER=$(echo "$LOG_LEVEL" | tr '[:lower:]' '[:upper:]')
+    CMD_ARGS="$CMD_ARGS --verbose $LOG_LEVEL_UPPER"
 fi
 
 if [ -n "$ALL_PROXY" ]; then

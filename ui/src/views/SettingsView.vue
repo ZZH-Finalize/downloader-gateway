@@ -173,7 +173,7 @@ async function onSave() {
       const originalValue = getOriginalValue(original, isSystem, apiPath)
       if (normalize(originalValue) === normalize(value)) continue
 
-      await modifySetting(apiPath, normalize(value))
+      await modifySetting(apiPath, 'set', value)
       changed++
     }
 

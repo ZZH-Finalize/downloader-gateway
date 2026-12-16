@@ -6,6 +6,8 @@ from argparse import ArgumentParser
 def parse_args():
     parser = ArgumentParser('all-in-one-downloader', description='全能下载器')
 
+    parser.add_argument('--host', dest='host', help='listen address', type=str,
+                        default=system_settings.network.host)
     parser.add_argument('-p', '--port', dest='port', help='listen port', type=int,
                         default=system_settings.network.port)
     parser.add_argument('--proxy', help='resolve and download proxy', dest='proxy',
@@ -22,6 +24,8 @@ async def main():
     log.main.setLevel(args.verbose)
     log.plugin.setLevel(args.verbose)
 
+    log.main.info(f'host: {args.host}')
+    system_settings.network.host = args.host
     system_settings.network.port = args.port
     log.main.info(f'proxy: {args.proxy}')
     system_settings.network.proxy = args.proxy
@@ -32,7 +36,7 @@ async def main():
 
     log.main.info(f'starting server')
     config = uvicorn.Config(api.app,
-                            host='0.0.0.0',
+                            host=system_settings.network.host,
                             port=system_settings.network.port,
                             log_level=args.verbose)
     server = uvicorn.Server(config)

@@ -76,14 +76,13 @@ export async function fetchSettings() {
 }
 
 /**
- * 修改单个设置项
+ * 修改单个设置项 (JSON Patch 风格)
  * @param {string} path 设置路径, 如 'network/port' 或 'plugins/yt-dlp/xxx'
- * @param {string} value 设置值(字符串)
+ * @param {'set'|'add'|'del'} op 操作类型: 列表支持 set/add/del, 非列表仅支持 set
+ * @param {*} value 设置值 (set: 新值; add: 新增表项; del: 删除下标)
  */
-export async function modifySetting(path, value) {
-  await http.patch(`/settings/${path}`, null, {
-    params: { value },
-  })
+export async function modifySetting(path, op, value) {
+  await http.patch('/settings', { path, op, value })
 }
 
 export default http

@@ -90,7 +90,8 @@ COPY main.py api.py plugin.py capability.py task.py worker.py log.py dirs.py \
      system_settings.py standard_values.py docker-entrypoint.sh ./
 COPY plugins/ ./plugins/
 COPY ui/dist/ ./ui/dist/
-RUN chmod +x docker-entrypoint.sh
+# 兜底：无论检出时行尾如何，都去掉 CR 并加执行位（sed 属 coreutils，无需安装）
+RUN sed -i 's/\r$//' docker-entrypoint.sh && chmod +x docker-entrypoint.sh
 
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \

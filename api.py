@@ -6,7 +6,7 @@ import log, capability, task, system_settings, plugin, worker
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from typing import Callable, Any
+from typing import Callable, Any, Literal
 from pydantic import BaseModel, ValidationError
 
 app = FastAPI()
@@ -95,16 +95,24 @@ async def cancel_task(task_id: str):
         log.main.error(e)
         raise HTTPException(status_code=500, detail=str(e))
 
+class SettingsPatch(BaseModel):
+    # 设置项路径, 如 'network/port' 或 'plugins/<id>/xxx'
+    path: str
+    # 列表类型支持 set/add/del, 非列表类型仅支持 set
+    op: Literal['set', 'add', 'del']
+    value: Any = None
+
 @app.patch(
-    '/api/settings/{path:path}',
+    '/api/settings',
     responses={
+        400: {'description': 'op not supported for this setting type'},
         404: {'description': 'setting key not found'},
         500: {'description': 'setting value type error or other error'}
     }
 )
-def modify_settings(path: str, value: str):
-    log.main.info(f'modify settings: {path}')
-    path_part = path.split('/')
+def modify_settings(patch: SettingsPatch):
+    log.main.info(f'modify settings: {patch.path}, op={patch.op}')
+    path_part = patch.path.split('/')
     settings_obj = system_settings
 
     try:
@@ -116,7 +124,31 @@ def modify_settings(path: str, value: str):
         key = path_part[-1]
         for p in path_part[:-1]:
             settings_obj = getattr(settings_obj, p)
-        setattr(settings_obj, key, value)
+
+        current = getattr(settings_obj, key)
+        if isinstance(current, list):
+            if patch.op == 'set':
+                # 替换整张表
+                if not isinstance(patch.value, list):
+                    raise HTTPException(status_code=400, detail='value must be a list')
+                setattr(settings_obj, key, patch.value)
+            elif patch.op == 'add':
+                # 添加表项
+                setattr(settings_obj, key, [*current, patch.value])
+            else:  # 'del': 按下标删除某一表项
+                idx = patch.value
+                if not isinstance(idx, int) or not (0 <= idx < len(current)):
+                    raise HTTPException(status_code=400, detail='index out of range')
+                setattr(settings_obj, key, [v for i, v in enumerate(current) if i != idx])
+        else:
+            if patch.op != 'set':
+                raise HTTPException(
+                    status_code=400,
+                    detail=f'op {patch.op!r} is only supported for list settings'
+                )
+            setattr(settings_obj, key, patch.value)
+    except HTTPException:
+        raise
     except KeyError:
         raise HTTPException(status_code=404, detail='setting key not found')
     except AttributeError:

@@ -1,0 +1,2 @@
+# Shell 脚本必须保持 LF，否则容器内 shebang 变成 "#!/bin/sh\r" 导致 exec 失败
+*.sh text eol=lf

@@ -60,6 +60,7 @@ class GenericSettings(Settings):
     keep_files_when_failed: bool = True
 
 class NetworkSettings(Settings):
+    host: str = '0.0.0.0'
     port: int = 7000
     proxy: str = ''
 
