@@ -1,4 +1,5 @@
 import asyncio, re, shutil
+from capability import PostProcessError
 import log, system_settings, worker, dirs
 import standard_values as stv
 
@@ -60,11 +61,6 @@ op_map = {
     MatchOperator.REGEX: lambda x, y: bool(re.search(y, x)),
 }
 
-class RuleOperator(StrEnum):
-    AND = 'AND'
-    OR = 'OR'
-    NOT = 'NOT'
-
 class Match(BaseModel):
     field: TaskField
     op: MatchOperator
@@ -72,10 +68,15 @@ class Match(BaseModel):
 
     path: str
 
-class Rule(BaseModel):
-    match1: Match
-    op: RuleOperator
-    match2: Match
+# class RuleOperator(StrEnum):
+#     AND = 'AND'
+#     OR = 'OR'
+#     NOT = 'NOT'
+
+# class Rule(BaseModel):
+#     match1: Match
+#     op: RuleOperator
+#     match2: Match
 
 class Settings(system_settings.PluginSettings):
     rules: list[Match] = Field(default_factory=list)
@@ -112,6 +113,9 @@ class FileClassifier(FileManagerCapability[PluginMain]):
         if use_path.startswith('/'):
             final_path = Path(use_path.format(**info))
         else:
+            if dirs.MEDIA_PATH is None:
+                raise PostProcessError('未设置媒体目录')
+
             final_path = dirs.MEDIA_PATH / use_path.format(**info)
 
         final_path.mkdir(parents=True, exist_ok=True)

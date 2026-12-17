@@ -1,0 +1,126 @@
+#!/bin/bash
+# downloader-gateway fnOS lifecycle script
+# Usage: cmd/main {start|stop|restart|status}
+
+APPDEST="${TRIM_APPDEST}"
+PKGVAR="${TRIM_PKGVAR}"
+WORKDIR="${PKGVAR}/app"
+VENV="${PKGVAR}/venv"
+PIDFILE="${PKGVAR}/${TRIM_APPNAME}.pid"
+LOGFILE="${PKGVAR}/${TRIM_APPNAME}.log"
+
+# The service port is chosen in the install wizard and persisted by
+# cmd/install_callback / cmd/upgrade_callback (cmd/venv_setup save_port) to
+# ${PKGVAR}/port. Fall back to the manifest-declared TRIM_SERVICE_PORT and
+# finally to 7000 when the file is missing or invalid.
+PORT_FILE="${PKGVAR}/port"
+PORT=""
+if [ -f "${PORT_FILE}" ]; then
+    PORT="$(cat "${PORT_FILE}" 2>/dev/null)"
+fi
+if ! [[ "${PORT}" =~ ^[0-9]+$ ]]; then
+    PORT="${TRIM_SERVICE_PORT:-7000}"
+fi
+
+export PATH="$PATH:/var/apps/python314/target/bin:/var/apps/nodejs_v22/target/bin:$APPDEST/bin"
+
+log_err() {
+    if [ -n "${TRIM_TEMP_LOGFILE}" ]; then
+        echo "$1" > "${TRIM_TEMP_LOGFILE}"
+    fi
+    echo "$1" >&2
+}
+
+is_running() {
+    if [ -f "${PIDFILE}" ]; then
+        local pid
+        pid="$(cat "${PIDFILE}" 2>/dev/null)"
+        if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
+            return 0
+        fi
+    fi
+    return 1
+}
+
+start() {
+    if is_running; then
+        return 0
+    fi
+
+    # The venv and the workdir layout (data/, tmp/, plugins/ui symlinks) are
+    # created only at install/upgrade time (cmd/install_callback,
+    # cmd/upgrade_callback via cmd/venv_setup); runtime just checks them.
+    if [ ! -x "${VENV}/bin/python" ]; then
+        log_err "Python virtual environment not found at ${VENV}. Please reinstall the app to create it."
+        return 1
+    fi
+
+    if [ ! -e "${WORKDIR}/plugins" ] || [ ! -e "${WORKDIR}/ui" ]; then
+        log_err "Working directory not prepared under ${WORKDIR}. Please reinstall the app to set it up."
+        return 1
+    fi
+
+    cd "${WORKDIR}" || {
+        log_err "Failed to enter working directory: ${WORKDIR}"
+        return 1
+    }
+
+    nohup "${VENV}/bin/python" "${APPDEST}/main.py" --port "${PORT}" > "${LOGFILE}" 2>&1 &
+    echo $! > "${PIDFILE}"
+
+    sleep 2
+    if ! is_running; then
+        log_err "Service failed to start. Check log: ${LOGFILE}"
+        return 1
+    fi
+    return 0
+}
+
+stop() {
+    if [ -f "${PIDFILE}" ]; then
+        local pid
+        pid="$(cat "${PIDFILE}" 2>/dev/null)"
+        if [ -n "${pid}" ]; then
+            kill "${pid}" 2>/dev/null
+            local i
+            for i in 1 2 3 4 5; do
+                kill -0 "${pid}" 2>/dev/null || break
+                sleep 1
+            done
+            kill -9 "${pid}" 2>/dev/null
+        fi
+        rm -f "${PIDFILE}"
+    fi
+    return 0
+}
+
+status() {
+    if is_running; then
+        return 0
+    fi
+    return 3
+}
+
+case "$1" in
+    start)
+        start
+        exit $?
+        ;;
+    stop)
+        stop
+        exit 0
+        ;;
+    restart)
+        stop
+        start
+        exit $?
+        ;;
+    status)
+        status
+        exit $?
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|status}"
+        exit 1
+        ;;
+esac

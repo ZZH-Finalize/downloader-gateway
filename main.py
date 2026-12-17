@@ -1,4 +1,4 @@
-import asyncio, logging
+import asyncio, logging, dirs
 import plugin, capability, system_settings, task, log, api
 
 from argparse import ArgumentParser
@@ -9,7 +9,7 @@ def parse_args():
     parser.add_argument('--host', dest='host', help='listen address', type=str,
                         default=system_settings.network.host)
     parser.add_argument('-p', '--port', dest='port', help='listen port', type=int,
-                        default=system_settings.network.port)
+                        required=True)
     parser.add_argument('--proxy', help='resolve and download proxy', dest='proxy',
                         type=str, default=system_settings.network.proxy)
     parser.add_argument('-v', '--verbose', dest='verbose', help='log level', type=str,
@@ -26,9 +26,13 @@ async def main():
 
     log.main.info(f'host: {args.host}')
     system_settings.network.host = args.host
-    system_settings.network.port = args.port
+    log.main.info(f'port: {args.port}')
     log.main.info(f'proxy: {args.proxy}')
     system_settings.network.proxy = args.proxy
+
+    log.main.info(f'data: {dirs.DATA_PATH.absolute()}')
+    log.main.info(f'tmp: {dirs.TMP_PATH.absolute()}')
+    log.main.info(f'plugin: {dirs.PLUGIN_PATH.absolute()}')
 
     await plugin.loads()
 
@@ -37,7 +41,7 @@ async def main():
     log.main.info(f'starting server')
     config = uvicorn.Config(api.app,
                             host=system_settings.network.host,
-                            port=system_settings.network.port,
+                            port=args.port,
                             log_level=args.verbose)
     server = uvicorn.Server(config)
 

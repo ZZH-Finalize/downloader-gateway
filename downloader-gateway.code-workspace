@@ -36,7 +36,35 @@
                     "-v",
                     "DEBUG",
                     "--host",
-                    "127.0.0.1"
+                    "127.0.0.1",
+                    "--port",
+                    "7000"
+                ],
+                "options": {
+                    "cwd": "${workspaceFolder}",
+                    "env": {
+                        "TRIM_DATA_ACCESSIBLE_PATHS": "media"
+                    }
+                },
+                "problemMatcher": [
+                    "$python"
+                ],
+                "presentation": {
+                    "reveal": "always"
+                },
+                "group": {
+                    "kind": "test",
+                    "isDefault": true
+                }
+            },
+            {
+                "label": "build",
+                "command": "uv",
+                "type": "shell",
+                // "dependsOn": "npm build",
+                "args": [
+                    "run",
+                    "build_fpk.py"
                 ],
                 "options": {
                     "cwd": "${workspaceFolder}"
@@ -48,7 +76,7 @@
                     "reveal": "always"
                 },
                 "group": {
-                    "kind": "test",
+                    "kind": "build",
                     "isDefault": true
                 }
             },
@@ -79,48 +107,6 @@
                     "cwd": "ui"
                 }
             },
-            {
-                "label": "docker build",
-                "type": "shell",
-                "command": "docker",
-                "args": [
-                    "build",
-                    "-t",
-                    "zzhfinalize/downloader-gateway:v${selectedText}",
-                    "."
-                ],
-                "options": {
-                    "cwd": "${workspaceFolder}"
-                }
-            },
-            {
-                "label": "docker run",
-                "type": "shell",
-                "command": "docker",
-                "args": [
-                    "run",
-                    "--rm",
-                    "--network",
-                    "host",
-                    "zzhfinalize/downloader-gateway:v${selectedText}"
-                ],
-                "options": {
-                    "cwd": "${workspaceFolder}"
-                }
-            },
-            {
-                "label": "docker tag latest",
-                "type": "shell",
-                "command": "docker",
-                "args": [
-                    "tag",
-                    "zzhfinalize/downloader-gateway:v${selectedText}",
-                    "zzhfinalize/downloader-gateway:latest"
-                ],
-                "options": {
-                    "cwd": "${workspaceFolder}"
-                }
-            }
         ]
     },
     "launch": {

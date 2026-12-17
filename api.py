@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import log, capability, task, system_settings, plugin, worker
@@ -9,7 +10,14 @@ from fastapi.staticfiles import StaticFiles
 from typing import Callable, Any, Literal
 from pydantic import BaseModel, ValidationError
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    # uvicorn 收到信号后会在优雅关闭阶段触发 lifespan shutdown，
+    # 早于其重新抛出信号终结进程，因此这里是保存设置的可靠时机
+    system_settings.save()
+
+app = FastAPI(lifespan=lifespan)
 
 # 前端构建产物目录 (ui/dist), 由后端直接托管, 无需单独部署静态服务器
 UI_DIST_PATH = Path('ui') / 'dist'
@@ -158,6 +166,9 @@ def modify_settings(patch: SettingsPatch):
     except Exception as e:
         log.main.error(e)
         raise HTTPException(status_code=500, detail=str(e))
+
+    # 修改成功后立即落盘，避免进程被强制终止时丢失配置
+    system_settings.save()
 
 class GetSettingsResponse(BaseModel):
     generic: system_settings.GenericSettings

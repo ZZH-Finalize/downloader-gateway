@@ -10,7 +10,7 @@ name = "downloader-gateway"
 version = "0.2.2"
 description = "插件化的多渠道视频下载网关：接收 IM/接口消息，调度解析、下载、探测与后处理能力，归档到 NAS 媒体库。"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 license = { text = "GPL-3.0" }
 
 authors = [{ name = "zzh-finalize", email = "1462207500@qq.com" }]
@@ -28,6 +28,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Multimedia :: Video",
     "Topic :: System :: Archiving",
     "Topic :: Software Development :: Libraries :: Application Frameworks",

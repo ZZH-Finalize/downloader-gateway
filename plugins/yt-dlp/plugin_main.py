@@ -21,7 +21,7 @@ class VideoInfo(BaseModel):
 
 class Settings(system_settings.PluginSettings):
     js_runtime: str = 'node'
-    cookie_file: str = 'cookies.txt'
+    cookie_file: Path = Path('cookies.txt')
     container: str = 'mkv'
     retries: int = 5
     debug: bool = False
@@ -29,7 +29,14 @@ class Settings(system_settings.PluginSettings):
     subtitle_langs: str = 'zh'
     audio_format: str = 'opus'
 
-    additional_options: list[str] = Field(default_factory=list)
+    additional_options: list[str] = [
+        '--restrict-filenames',
+        '-o', '%(title)s.%(ext)s',
+        '--embed-subs',
+        '--embed-thumbnail',
+        '--embed-metadata',
+        '--embed-chapters',
+    ]
 
 def conv_float_safe(v: str) -> float | None:
     try:
@@ -101,7 +108,6 @@ class PluginMain(Plugin[Settings]):
 
 async def run_process(url, working_dir: Path, plugin: PluginMain):
     settings = plugin.settings
-    cookie_file = plugin.storge_path / settings.cookie_file
 
     cmds = [
             'yt-dlp',
@@ -110,7 +116,6 @@ async def run_process(url, working_dir: Path, plugin: PluginMain):
             '--js-runtimes', settings.js_runtime,
             '--color', 'never',
             '-t', settings.container,
-            '-o', '%(title)s.%(ext)s',
             # '--remote-components', 'ejs:github',
 
             # '--simulate',
@@ -138,7 +143,7 @@ async def run_process(url, working_dir: Path, plugin: PluginMain):
 
             # Video Format Options:
             # '--format', '',
-            '--audio-multistreams',
+            # '--audio-multistreams',
 
             # Subtitle Options:
             '--write-subs', '--write-auto-subs',
@@ -151,10 +156,10 @@ async def run_process(url, working_dir: Path, plugin: PluginMain):
             '--audio-format', settings.audio_format,
             # '--remux-video', 'mkv',
             # '--recode-video', 'av1',
-            '--embed-subs',
-            '--embed-thumbnail',
-            '--embed-metadata',
-            '--embed-chapters',
+            # '--embed-subs',
+            # '--embed-thumbnail',
+            # '--embed-metadata',
+            # '--embed-chapters',
             # '--embed-info-json',
             # '--ffmpeg-location', '',
             # '--convert-subs', 'srt',
@@ -165,6 +170,11 @@ async def run_process(url, working_dir: Path, plugin: PluginMain):
 
     if settings.debug:
         cmds.append('--verbose')
+
+    if settings.cookie_file.exists():
+        cookie_file = settings.cookie_file
+    else:
+        cookie_file = plugin.storge_path / settings.cookie_file
 
     if cookie_file.exists():
         plugin.logger.info(f'Using cookies from {cookie_file}')

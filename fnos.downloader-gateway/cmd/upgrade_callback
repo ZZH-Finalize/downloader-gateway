@@ -1,0 +1,18 @@
+#!/bin/bash
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
+APP_ROOT="$(cd -- "${SCRIPT_DIR}/.." >/dev/null 2>&1 && pwd)"
+VENV_SETUP="${SCRIPT_DIR}/venv_setup"
+
+if [ ! -f "${VENV_SETUP}" ]; then
+    msg="venv_setup not found: ${VENV_SETUP}"
+    echo "${msg}" >&2
+    [ -n "${TRIM_TEMP_LOGFILE:-}" ] && echo "${msg}" > "${TRIM_TEMP_LOGFILE}"
+    exit 1
+fi
+
+source "${VENV_SETUP}" || exit 1
+setup_venv "${APP_ROOT}" || exit 1
+setup_workdir || exit 1
+save_port || exit 1
+exit 0

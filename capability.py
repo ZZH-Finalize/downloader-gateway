@@ -27,7 +27,6 @@ __all__ = [
     'CapabilityType',
     'TaskCapabilityType',
     'ServiceCapabilityType',
-    'FileManagerCapability',
 
     'VideoResult',
     'AudioResult',
@@ -38,7 +37,9 @@ __all__ = [
     'ProbeError',
 
     'PostProcessCapability',
+    'PostProcessError',
     'TranscodingCapability',
+    'FileManagerCapability',
 
     'regist',
     'lookup',
@@ -172,6 +173,9 @@ class ProbeError(CapabilityError):
 
 # 后处理能力
 class PostProcessCapability(TaskCapability[P]):
+    ...
+
+class PostProcessError(CapabilityError):
     ...
 
 class TranscodingCapability(PostProcessCapability[P]):

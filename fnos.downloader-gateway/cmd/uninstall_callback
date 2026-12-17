@@ -1,0 +1,23 @@
+#!/bin/bash
+# Called after the app is uninstalled. The system keeps the var directory
+# (TRIM_PKGVAR) on uninstall; when the user chose "clear" in wizard/uninstall,
+# remove the app's runtime directory contents (venv, workdir, logs, port file).
+
+pkgvar="${TRIM_PKGVAR}"
+
+if [ "${wizard_clear_data:-keep}" != "clear" ]; then
+    exit 0
+fi
+
+if [ -z "${pkgvar}" ]; then
+    echo "TRIM_PKGVAR is not set; cannot clear user data." >&2
+    exit 1
+fi
+
+# Delete everything under PKGVAR (including hidden files) but keep the
+# directory itself, which the system still expects to manage.
+find "${pkgvar}" -mindepth 1 -delete || {
+    echo "Failed to clear user data under ${pkgvar}." >&2
+    exit 1
+}
+exit 0

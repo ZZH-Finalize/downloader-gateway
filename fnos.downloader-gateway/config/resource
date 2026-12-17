@@ -1,0 +1,24 @@
+{
+    "data-share": {
+        "shares": [
+            {
+                "name": "downloader-gateway",
+                "permission": {
+                    "rw": ["downloader-gateway"]
+                }
+            },
+            {
+                "name": "downloader-gateway/data",
+                "permission": {
+                    "rw": ["downloader-gateway"]
+                }
+            },
+            {
+                "name": "downloader-gateway/meida",
+                "permission": {
+                    "rw": ["downloader-gateway"]
+                }
+            }
+        ]
+    }
+}

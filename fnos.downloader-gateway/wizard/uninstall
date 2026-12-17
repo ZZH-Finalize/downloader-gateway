@@ -1,0 +1,24 @@
+[
+    {
+        "stepTitle": "确认卸载",
+        "items": [
+            {
+                "type": "tips",
+                "helpText": "您即将卸载 Downloader Gateway。请选择如何处理应用的用户数据（下载配置、任务记录、运行日志等）。"
+            },
+            {
+                "type": "radio",
+                "field": "wizard_clear_data",
+                "label": "用户数据处理",
+                "initValue": "keep",
+                "options": [
+                    { "label": "保留用户数据（推荐）- 重新安装后可恢复原有配置", "value": "keep" },
+                    { "label": "清除用户数据 - 删除应用运行时目录，此操作不可恢复！", "value": "clear" }
+                ],
+                "rules": [
+                    { "required": true, "message": "请选择用户数据处理方式" }
+                ]
+            }
+        ]
+    }
+]

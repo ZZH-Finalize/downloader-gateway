@@ -55,7 +55,7 @@ class VideoStream(MediaSteream):
 
     width: int
     height: int
-    profile: str
+    profile: str = ''
 
     sample_aspect_ratio: str | None = Field(default=None)
     display_aspect_ratio: str | None = Field(default=None)
@@ -114,6 +114,8 @@ class FFProbe(ProbeCapability[Main]):
             'json=compact=1',
             media_file.as_posix(),
         ]
+
+        logger.debug(cmds)
 
         proc = await asyncio.subprocess.create_subprocess_exec(
             *cmds,
