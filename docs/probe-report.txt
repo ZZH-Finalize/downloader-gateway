@@ -1,0 +1,508 @@
+
+================================================================
+== 0. REPORT META
+================================================================
+generated_at : 2026-12-17 11:01:57 +0800
+probe_version: 1.0.0
+
+================================================================
+== 1. SYSTEM INFO
+================================================================
+
+--- kernel
+$ uname -a
+Linux FNOS 6.18.18.c1274-trim #1274 SMP PREEMPT_DYNAMIC Fri Nov 27 10:43:21 UTC 2026 x86_64 GNU/Linux
+[exit=0]
+
+--- os-release
+$ cat /etc/os-release
+PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+NAME="Debian GNU/Linux"
+VERSION_ID="12"
+VERSION="12 (bookworm)"
+VERSION_CODENAME=bookworm
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+[pipe-exit=0]
+
+--- cpu model
+$ grep -m1 model name /proc/cpuinfo
+model name	: Intel(R) N150
+[exit=0]
+
+--- cpu count
+$ nproc
+4
+[exit=0]
+
+--- memory
+$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:           7.5Gi       4.5Gi       577Mi       260Mi       3.1Gi       3.1Gi
+Swap:          4.0Gi       2.1Gi       1.9Gi
+[exit=0]
+
+--- disk (volumes)
+$ df -h
+Filesystem                                               Size  Used Avail Use% Mounted on
+udev                                                     3.7G     0  3.7G   0% /dev
+tmpfs                                                    773M   82M  691M  11% /run
+efivarfs                                                 192K   86K  102K  46% /sys/firmware/efi/efivars
+/dev/sdb2                                                 59G   20G   36G  36% /
+tmpfs                                                    3.8G  2.5M  3.8G   1% /dev/shm
+tmpfs                                                    5.0M     0  5.0M   0% /run/lock
+/dev/sdb1                                                 93M  8.1M   85M   9% /boot/efi
+trimafs                                                  5.5T  2.3T  3.3T  41% /fs
+/dev/mapper/trim_ecb568b0_0315_436f_bc55_158ab99e57ab-0  1.9T   98G  1.8T   6% /vol1
+/dev/mapper/trim_131dbfdb_3b7d_4337_82bb_1a1963503226-0  3.7T  2.2T  1.5T  59% /vol2
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/3f1671ae42e8a80be2475de3dbfef326e6732eecec1b787eb52da9e1f8de4c6b/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/3d7a9c7a4af606422f53571ca17d670107b4aa3763abe85abae4c3aa38acbafb/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/d61c6beba82f0130ccdcd32bc3410ff059529f3a401c1cc0e7f80e85da0892a8/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/d02bbd25274358e43597809b787fa278a1b506b18bda68d44e509e8da51d1f32/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/ff6de662456913a235d2e75836e1d30f7cba5393d2822426135664159016b19a/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/15c8489cf30f659c1b767feca69ab70cc1a450e843dc1c7ff98ea2d33c5160a0/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/1711e01c0f08ece86118e1af15a856b25d343f7a800eb7400d537bed33e420dc/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/4a95ffaebcb8bebd730771cffbf09ac793c623c67217be2feabdbe10b4576963/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/b4d0934fe70a31a97b4187a5888f6c24c2ccc02bc9d44085a71aaea9bb1fa96c/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/3dfbf4ed29dbf57b2037bcf48cbab363d7bffa69baeb16ec239d6d89a28b0787/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/e68d8b1695a6ebef495f03ddd765421b3177fbbcb0578227b31f37fdd7e54af8/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/bb4ac933f4ffb097430b365e495afbcb4cdb0bb25b527a46f90294752a9c28cb/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/d1e344dce22f712ee4ec19ef995046c2f4311d4590282bd5c0afde37c85ae536/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/3dc03f712bb5c2ba050d7f72abe2fbcd1108e0ce7de0373b1a999a3d7e65856a/merged
+overlay                                                  1.9T   98G  1.8T   6% /vol1/docker/overlay2/e50c09c66f9bd2a351263c01d8124c54b2dbbb6fc2110ed811b54baaaff08e6b/merged
+[exit=0]
+
+--- volume dirs
+$ ls -la /vol1 /vol2 /vol3
+ls: cannot access '/vol3': No such file or directory
+ls: cannot open directory '/vol1': Permission denied
+ls: cannot open directory '/vol2': Permission denied
+[pipe-exit=2]
+
+================================================================
+== 2. TRIM ENVIRONMENT
+================================================================
+TRIM_APPDEST=/vol1/@appcenter/fnos.probe
+TRIM_APPDEST_VOL=/vol1
+TRIM_APPNAME=fnos.probe
+TRIM_APPVER=1.0.0
+TRIM_APP_STATUS=START
+TRIM_DATA_ACCESSIBLE_PATHS=
+TRIM_DATA_SHARE_PATHS=/vol1/@appshare/probe-report
+TRIM_GID=919
+TRIM_GROUPNAME=fnos.probe
+TRIM_KERNEL_VERSION=6.18.18.c1274-trim
+TRIM_PKGETC=/vol1/@appconf/fnos.probe
+TRIM_PKGHOME=/vol1/@apphome/fnos.probe
+TRIM_PKGMETA=/vol1/@appmeta/fnos.probe
+TRIM_PKGTMP=/vol1/@apptemp/fnos.probe
+TRIM_PKGVAR=/vol1/@appdata/fnos.probe
+TRIM_RUN_GID=919
+TRIM_RUN_GROUPNAME=fnos.probe
+TRIM_RUN_UID=926
+TRIM_RUN_USERNAME=fnos.probe
+TRIM_SERVICE_PORT=
+TRIM_SYS_ARCH=x86
+TRIM_SYS_LANGUAGE=zh-CN
+TRIM_SYS_MACHINE_ID=c05a5e16399e4939a078d8b42cfb5d4a2115db9c
+TRIM_SYS_TIMEZONE=Asia/Shanghai
+TRIM_SYS_VERSION=1.2.1202
+TRIM_SYS_VERSION_BUILD=1202
+TRIM_SYS_VERSION_MAJOR=1
+TRIM_SYS_VERSION_MINOR=2
+TRIM_TEMP_LOGFILE=/tmp/fnos.probe.log.2238231365
+TRIM_UID=926
+TRIM_USERNAME=fnos.probe
+
+================================================================
+== 3. PATH
+================================================================
+/var/apps/tailscale/target/bin
+/var/apps/nodejs_v22/target/bin
+/var/apps/git/target/bin
+/var/apps/dupclean/target/bin
+/var/apps/Lucky/target/bin
+/usr/local/sbin
+/usr/local/bin
+/usr/sbin
+/usr/bin
+/sbin
+/bin
+/var/apps/tailscale/target/bin
+/var/apps/nodejs_v22/target/bin
+/var/apps/git/target/bin
+/var/apps/dupclean/target/bin
+/var/apps/Lucky/target/bin
+/usr/local/sbin
+/usr/local/bin
+/usr/sbin
+/usr/bin
+/sbin
+/bin
+/usr/local/bin
+/usr/local/sbin
+/usr/bin
+/usr/sbin
+/bin
+/sbin
+.
+
+================================================================
+== 4. /var/apps CONTENTS
+================================================================
+
+--- installed apps
+$ ls -la /var/apps/
+total 92
+drwxr-xr-x 23 root root 4096 Dec 17 11:01 .
+drwxr-xr-x 13 root root 4096 Jun  4  2026 ..
+drwxr-xr-x  6 root root 4096 Aug 20 16:38 Aria2
+drwxr-xr-x  5 root root 4096 Nov 21 01:06 Lucky
+drwxr-xr-x  6 root root 4096 Nov 26 19:32 baidu.netdisk
+drwxr-xr-x  6 root root 4096 Oct 31 09:18 bili-sync
+drwxr-xr-x  5 root root 4096 Aug 29 08:24 dupclean
+drwxr-xr-x  6 root root 4096 Dec 17 11:01 fnos.probe
+drwxr-xr-x  7 root root 4096 Dec  8 16:16 fygo-browser
+drwxr-xr-x  4 root root 4096 Dec 13 17:45 git
+drwxr-xr-x  5 root root 4096 Dec 17 11:01 nodejs_v22
+drwxr-xr-x  5 root root 4096 Dec 11  2025 python312
+drwxr-xr-x  7 root root 4096 Dec 16 19:49 tailscale
+drwxr-xr-x  5 root root 4096 Oct 31 09:25 trim.docs
+drwxr-xr-x  6 root root 4096 Dec  5 10:10 trim.fileversion
+drwxr-xr-x  7 root root 4096 Dec  5 10:09 trim.media
+drwxr-xr-x  7 root root 4096 Nov  8 01:45 trim.music
+drwxr-xr-x  7 root root 4096 Dec 10 19:13 trim.photos
+drwxr-xr-x  6 root root 4096 Jul 10 20:09 trim.security
+drwxr-xr-x  7 root root 4096 Nov 26 19:34 trim.seek
+drwxr-xr-x  7 root root 4096 Nov 26 19:31 trim.snapshots
+drwxr-xr-x  6 root root 4096 Dec 16 17:13 trim.text-editor
+drwxr-xr-x  6 root root 4096 Nov 26 19:31 trim.vm
+[pipe-exit=0]
+
+--- app targets
+$ sh -c for d in /var/apps/*/target; do echo "$d:"; ls "$d" 2>/dev/null | head -5; done
+/var/apps/Aria2/target:
+config
+server
+template
+ui
+www
+/var/apps/Lucky/target:
+app.sock
+bin
+config
+server
+ui
+/var/apps/baidu.netdisk/target:
+baidu.netdisk
+sdk
+static
+ui
+/var/apps/bili-sync/target:
+bili-sync-rs
+config
+offline
+server
+ui
+/var/apps/dupclean/target:
+bin
+config
+server
+ui
+www
+/var/apps/fnos.probe/target:
+config
+probe.sh
+/var/apps/fygo-browser/target:
+app
+app.sock
+ui
+/var/apps/git/target:
+bin
+config
+libexec
+share
+/var/apps/nodejs_v22/target:
+CHANGELOG.md
+LICENSE
+README.md
+bin
+include
+/var/apps/python312/target:
+/var/apps/python312/target
+/var/apps/tailscale/target:
+bin
+config
+server
+ui
+www
+/var/apps/trim.docs/target:
+docs
+prepare-office-assets
+static
+ui
+[pipe-exit=141]
+
+================================================================
+== 5. FFMPEG / FFPROBE DISCOVERY
+================================================================
+
+--- which ffmpeg
+$ sh -c command -v ffmpeg || echo NOT_IN_PATH
+/usr/bin/ffmpeg
+[exit=0]
+
+--- which ffprobe
+$ sh -c command -v ffprobe || echo NOT_IN_PATH
+/usr/bin/ffprobe
+[exit=0]
+
+--- candidate dirs
+$ sh -c 
+for d in \
+    /usr/ffbin /usr/lib/ffmpeg/bin /usr/local/ffmpeg/bin /opt/ffmpeg/bin \
+    /usr/bin /usr/local/bin /usr/libexec/ffmpeg/bin \
+    /var/apps/*/target/bin /var/apps/*/bin; do
+    for b in ffmpeg ffprobe; do
+        [ -x "$d/$b" ] && echo "FOUND: $d/$b"
+    done
+done
+echo "--- search done"
+FOUND: /usr/bin/ffmpeg
+FOUND: /usr/bin/ffprobe
+--- search done
+[pipe-exit=0]
+
+--- filesystem search (bounded)
+$ sh -c 
+find /usr /opt /var/apps -maxdepth 4 -name ffmpeg -type f 2>/dev/null | head -20
+echo "--- find done"
+/usr/trim/lib/mediasrv/ffmpeg
+/usr/share/lintian/overrides/ffmpeg
+--- find done
+[pipe-exit=0]
+
+================================================================
+== 6. FFMPEG CAPABILITIES
+================================================================
+
+--- ffmpeg version
+$ /usr/bin/ffmpeg -version
+ffmpeg version 8.1.1-mediasrv Copyright (c) 2000-2026 the FFmpeg developers
+built with gcc 12 (Debian 12.2.0-14+deb12u1)
+configuration: --mediasrv-edition=Mainland --prefix=/usr/trim/lib/mediasrv --target-os=linux --extra-version=mediasrv --disable-unstable --disable-doc --disable-ffplay --disable-static --disable-libxcb --disable-sdl2 --disable-xlib --enable-lto=auto --enable-gpl --enable-version3 --enable-shared --enable-gmp --enable-gnutls --enable-chromaprint --enable-opencl --enable-libdrm --enable-libxml2 --enable-libass --enable-libfreetype --enable-libfribidi --enable-libfontconfig --enable-libharfbuzz --enable-libbluray --enable-libmp3lame --enable-libopus --enable-libtheora --enable-libvorbis --enable-libopenmpt --enable-libsoxr --enable-libdav1d --enable-libsvtav1 --enable-libwebp --enable-libvpx --enable-libx264 --enable-libx265 --enable-libzvbi --enable-libzimg --enable-libfdk-aac --enable-ffnvcodec --enable-cuda --enable-cuda-llvm --enable-cuvid --enable-nvdec --enable-nvenc --arch=amd64 --enable-nonfree --enable-libshaderc --enable-libplacebo --enable-vulkan --enable-decoder=hevc_vulkan_shader --enable-hwaccel=hevc_vulkan_shader --enable-filter=overlay_vulkan --enable-filter=scale_vulkan --disable-v4l2-m2m --disable-filter=ge2d --disable-filter=aml_tonemap --enable-encoder=hevc_vulkan --enable-vaapi --enable-libvpl --enable-amf --enable-libr3dsdk --enable-libblackmagicraw --extra-cflags=-I/opt/r3dsdk/Include --extra-cxxflags=-I/opt/r3dsdk/Include --extra-ldflags=-L/opt/r3dsdk/Lib/linux64
+libavutil      60. 26.101 / 60. 26.101
+libavcodec     62. 28.101 / 62. 28.101
+libavformat    62. 12.102 / 62. 12.102
+libavdevice    62.  3.101 / 62.  3.101
+libavfilter    11. 14.101 / 11. 14.101
+libswscale      9.  5.101 /  9.  5.101
+libswresample   6.  3.101 /  6.  3.101
+
+Exiting with exit code 0
+[exit=0]
+
+--- hwaccels
+$ /usr/bin/ffmpeg -hide_banner -hwaccels
+Hardware acceleration methods:
+cuda
+vaapi
+qsv
+drm
+opencl
+vulkan
+amf
+v4l2request
+
+[exit=0]
+
+--- hwaccel decoders
+$ sh -c "$FFMPEG_BIN" -hide_banner -decoders 2>/dev/null | grep -iE "v4l2|vaapi|qsv|nvdec|nvdec|cuvid|rkmpp|omx|mediacodek"
+[pipe-exit=1]
+
+--- hwaccel encoders
+$ sh -c "$FFMPEG_BIN" -hide_banner -encoders 2>/dev/null | grep -iE "v4l2m2m|vaapi|qsv|nvenc|rkmpp|omx|mediacodec"
+[pipe-exit=1]
+
+--- network protocols
+$ sh -c "$FFMPEG_BIN" -hide_banner -protocols 2>/dev/null | grep -iE "https|tls|tcp|crypto|hls|dash"
+[pipe-exit=1]
+
+--- key filters
+$ sh -c "$FFMPEG_BIN" -hide_banner -filters 2>/dev/null | grep -wE "scale|overlay|fps|format|concat|trim|aresample|drawtext|subtitles"
+[pipe-exit=1]
+
+--- libav codec libs
+$ sh -c "$FFMPEG_BIN" -hide_banner -buildconf 2>/dev/null | grep -iE "nvenc|vaapi|v4l2|qsv|libx264|libx265"
+[pipe-exit=1]
+
+================================================================
+== 7. FFPROBE json=compact=1 SUPPORT
+================================================================
+
+--- ffprobe version
+$ /usr/bin/ffprobe -version
+ffprobe version 8.1.1-mediasrv Copyright (c) 2007-2026 the FFmpeg developers
+built with gcc 12 (Debian 12.2.0-14+deb12u1)
+configuration: --mediasrv-edition=Mainland --prefix=/usr/trim/lib/mediasrv --target-os=linux --extra-version=mediasrv --disable-unstable --disable-doc --disable-ffplay --disable-static --disable-libxcb --disable-sdl2 --disable-xlib --enable-lto=auto --enable-gpl --enable-version3 --enable-shared --enable-gmp --enable-gnutls --enable-chromaprint --enable-opencl --enable-libdrm --enable-libxml2 --enable-libass --enable-libfreetype --enable-libfribidi --enable-libfontconfig --enable-libharfbuzz --enable-libbluray --enable-libmp3lame --enable-libopus --enable-libtheora --enable-libvorbis --enable-libopenmpt --enable-libsoxr --enable-libdav1d --enable-libsvtav1 --enable-libwebp --enable-libvpx --enable-libx264 --enable-libx265 --enable-libzvbi --enable-libzimg --enable-libfdk-aac --enable-ffnvcodec --enable-cuda --enable-cuda-llvm --enable-cuvid --enable-nvdec --enable-nvenc --arch=amd64 --enable-nonfree --enable-libshaderc --enable-libplacebo --enable-vulkan --enable-decoder=hevc_vulkan_shader --enable-hwaccel=hevc_vulkan_shader --enable-filter=overlay_vulkan --enable-filter=scale_vulkan --disable-v4l2-m2m --disable-filter=ge2d --disable-filter=aml_tonemap --enable-encoder=hevc_vulkan --enable-vaapi --enable-libvpl --enable-amf --enable-libr3dsdk --enable-libblackmagicraw --extra-cflags=-I/opt/r3dsdk/Include --extra-cxxflags=-I/opt/r3dsdk/Include --extra-ldflags=-L/opt/r3dsdk/Lib/linux64
+libavutil      60. 26.101 / 60. 26.101
+libavcodec     62. 28.101 / 62. 28.101
+libavformat    62. 12.102 / 62. 12.102
+libavdevice    62.  3.101 / 62.  3.101
+libavfilter    11. 14.101 / 11. 14.101
+libswscale      9.  5.101 /  9.  5.101
+libswresample   6.  3.101 /  6.  3.101
+[exit=0]
+
+--- json=compact=1 test (against /dev/null)
+/dev/null: Invalid data found when processing input
+{
+
+}
+[exit=1]
+VERDICT: json=compact=1 accepted (exit=1; input errors for /dev/null are normal)
+
+================================================================
+== 8. HARDWARE DEVICES
+================================================================
+
+--- /dev/dri
+$ ls -la /dev/dri/
+total 0
+drwxr-xr-x  3 root root        100 Dec  8 18:12 .
+drwxr-xr-x 22 root root       3820 Dec  8 18:13 ..
+drwxr-xr-x  2 root root         80 Dec  8 18:12 by-path
+crw-rw----  1 root video  226,   0 Dec  8 18:12 card0
+crw-rw----  1 root render 226, 128 Dec  8 18:12 renderD128
+[pipe-exit=0]
+
+--- /dev/video*
+$ sh -c ls -la /dev/video* 2>/dev/null || echo "no /dev/video* devices"
+no /dev/video* devices
+[pipe-exit=0]
+
+--- render node rw test
+$ sh -c 
+for n in /dev/dri/renderD128 /dev/dri/card0 /dev/video11 /dev/video0; do
+    if [ -e "$n" ]; then
+        if [ -r "$n" ] && [ -w "$n" ]; then echo "$n : exists, rw OK"
+        else echo "$n : exists, NO rw permission ($(id))"; fi
+    fi
+done
+/dev/dri/renderD128 : exists, NO rw permission (uid=926(fnos.probe) gid=919(fnos.probe) groups=919(fnos.probe))
+/dev/dri/card0 : exists, NO rw permission (uid=926(fnos.probe) gid=919(fnos.probe) groups=919(fnos.probe))
+[pipe-exit=0]
+
+--- current user id
+$ id
+uid=926(fnos.probe) gid=919(fnos.probe) groups=919(fnos.probe)
+[exit=0]
+
+================================================================
+== 9. HARDWARE ENCODE TEST (v4l2m2m)
+================================================================
+skipped: no ffmpeg or no /dev/video* device
+
+================================================================
+== 10. PYTHON 3.12 RUNTIME
+================================================================
+python312 runtime NOT found at /var/apps/python312/target/bin
+
+================================================================
+== 11. NODE.JS RUNTIME
+================================================================
+
+--- node version
+$ /var/apps/nodejs_v22/target/bin/node --version
+v22.23.5
+[exit=0]
+
+--- npm version
+$ sh -c /var/apps/nodejs_v22/target/bin/npm --version
+10.9.9
+[exit=0]
+
+--- node eval
+$ /var/apps/nodejs_v22/target/bin/node -e console.log("node eval OK", process.arch)
+node eval OK x64
+[exit=0]
+
+================================================================
+== 12. YTDLP / OTHER TOOLS
+================================================================
+
+--- yt-dlp in PATH
+$ sh -c command -v yt-dlp || echo NOT_IN_PATH
+NOT_IN_PATH
+[exit=0]
+
+--- curl
+$ sh -c command -v curl && curl --version | head -1 || echo NO_CURL
+/usr/bin/curl
+curl 7.88.1 (x86_64-pc-linux-gnu) libcurl/7.88.1 OpenSSL/3.0.19 zlib/1.2.13 brotli/1.0.9 zstd/1.5.4 libidn2/2.3.3 libpsl/0.21.2 (+libidn2/2.3.3) libssh2/1.10.0 nghttp2/1.52.0 librtmp/2.3 OpenLDAP/2.5.13
+[exit=0]
+
+--- wget
+$ sh -c command -v wget || echo NO_WGET
+/usr/bin/wget
+[exit=0]
+
+--- tar/gzip
+$ sh -c command -v tar gzip
+/usr/bin/tar
+[exit=0]
+
+================================================================
+== 13. PERMISSIONS & STORAGE
+================================================================
+
+--- whoami
+$ whoami
+fnos.probe
+[exit=0]
+
+--- home dir
+$ sh -c echo "TRIM_PKGHOME=$TRIM_PKGHOME"; ls -la "$TRIM_PKGHOME" 2>&1 | head -10
+TRIM_PKGHOME=/vol1/@apphome/fnos.probe
+total 0
+drwxrwx---+ 1 fnos.probe fnos.probe   0 Dec 17 11:01 .
+drwxr-xr-x  1 root       root       482 Dec 17 11:01 ..
+[exit=0]
+
+--- var dir writable
+$ sh -c touch "$TRIM_PKGVAR/.wtest" && echo WRITABLE && rm -f "$TRIM_PKGVAR/.wtest"
+WRITABLE
+[exit=0]
+
+--- tmp dir writable
+$ sh -c touch "$TRIM_PKGTMP/.wtest" && echo WRITABLE && rm -f "$TRIM_PKGTMP/.wtest"
+WRITABLE
+[exit=0]
+
+--- data-share paths
+$ sh -c echo "$TRIM_DATA_SHARE_PATHS" | tr ":" "\n"
+/vol1/@appshare/probe-report
+[exit=0]
+
+--- data-share writable
+$ sh -c 
+IFS=":" read -ra paths <<< "$TRIM_DATA_SHARE_PATHS"
+for p in "${paths[@]}"; do
+    [ -z "$p" ] && continue
+    if touch "$p/.wtest" 2>/dev/null; then echo "$p : WRITABLE"; rm -f "$p/.wtest"
+    else echo "$p : NOT writable"; fi
+done
+sh: 2: Syntax error: redirection unexpected
+[exit=2]
+
+--- network check (dns)
+$ sh -c getent hosts github.com || echo DNS_FAIL
+20.205.243.166  github.com
+[exit=0]
+
+================================================================
+== 14. DONE
+================================================================
+probe completed at 2026-12-17 11:02:00

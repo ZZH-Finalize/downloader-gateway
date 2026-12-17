@@ -1,0 +1,14 @@
+appname          = downloader-gateway
+version          = 1.0.0
+display_name     = Downloader Gateway
+desc             = Video download gateway powered by yt-dlp with ffmpeg post-processing and auto classification
+platform         = x86
+source           = thirdparty
+maintainer       = zzh
+distributor      = zzh
+os_min_version   = 1.0.0
+desktop_uidir    = ui
+desktop_applaunchname = downloader-gateway.main
+service_port     = 7000
+checkport        = true
+install_dep_apps = python312:nodejs_v22

@@ -1,0 +1,13 @@
+{
+    ".url": {
+        "downloader-gateway.main": {
+            "title": "Downloader Gateway",
+            "icon": "images/icon-{0}.png",
+            "type": "url",
+            "protocol": "http",
+            "port": "7000",
+            "url": "/",
+            "allUsers": true
+        }
+    }
+}

@@ -1,0 +1,246 @@
+#!/bin/bash
+# downloader-gateway fnOS lifecycle script
+# Usage: cmd/main {start|stop|restart|status}
+
+APP_NAME="downloader-gateway"
+APPDEST="${TRIM_APPDEST}"
+PKGVAR="${TRIM_PKGVAR}"
+WORKDIR="${PKGVAR}/app"
+VENV="${PKGVAR}/venv"
+PIDFILE="${PKGVAR}/${APP_NAME}.pid"
+LOGFILE="${PKGVAR}/${APP_NAME}.log"
+PORT="${TRIM_SERVICE_PORT:-7000}"
+
+log_err() {
+    if [ -n "${TRIM_TEMP_LOGFILE}" ]; then
+        echo "$1" > "${TRIM_TEMP_LOGFILE}"
+    fi
+    echo "$1" >&2
+}
+
+find_python() {
+    local cand
+    for cand in \
+        /var/apps/python312/target/bin/python3.12 \
+        /vol1/@appcenter/python312/bin/python3.12 \
+        /usr/local/bin/python3.12 \
+        "$(command -v python3.12 2>/dev/null)"; do
+        if [ -n "${cand}" ] && [ -x "${cand}" ]; then
+            echo "${cand}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+find_uv() {
+    # 1. Direct PATH lookup.
+    local cand
+    cand="$(command -v uv 2>/dev/null)"
+    if [ -n "$cand" ] && [ -x "$cand" ]; then
+        echo "$cand"
+        return 0
+    fi
+
+    # 2. Determine the current user's home directory
+    if [ -n "$USERPROFILE" ]; then
+        # We're on Windows
+        user_home="$USERPROFILE"
+    else
+        # We're on a Unix-like system
+        user_home="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f6)"
+        if [ -z "$user_home" ]; then
+            user_home="$(eval echo "~$(id -un)" 2>/dev/null)"
+        fi
+    fi
+
+    for cand in \
+        "${user_home}/.local/bin/uv" \
+        "${user_home}/.cargo/bin/uv" \
+        /root/.local/bin/uv \
+        /root/.cargo/bin/uv \
+        /usr/local/bin/uv \
+        /usr/bin/uv \
+        /opt/uv/bin/uv
+    do
+        if [ -n "$cand" ] && [ -x "$cand" ]; then
+            echo "$cand"
+            return 0
+        fi
+    done
+
+    # 3. Last resort: any regular user's ~/.local/bin or ~/.cargo/bin
+    #    (covers the case where the package is installed as root but uv was
+    #    installed by a regular user).
+    for cand in /home/*/.local/bin/uv /home/*/.cargo/bin/uv; do
+        if [ -x "$cand" ]; then
+            echo "$cand"
+            return 0
+        fi
+    done
+
+    return 1
+}
+
+is_running() {
+    if [ -f "${PIDFILE}" ]; then
+        local pid
+        pid="$(cat "${PIDFILE}" 2>/dev/null)"
+        if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
+            return 0
+        fi
+    fi
+    return 1
+}
+
+setup_workdir() {
+    mkdir -p "${WORKDIR}/data" "${WORKDIR}/tmp" "${WORKDIR}/media" || return 1
+    ln -sfn "${APPDEST}/plugins" "${WORKDIR}/plugins" || return 1
+    ln -sfn "${APPDEST}/ui" "${WORKDIR}/ui" || return 1
+
+    # Link media/ to the first data-share path when available so downloads
+    # land in a user-visible shared folder.
+    local share
+    share="$(echo "${TRIM_DATA_SHARE_PATHS}" | cut -d: -f1)"
+    if [ -n "${share}" ] && [ -d "${share}" ]; then
+        if [ -L "${WORKDIR}/media" ]; then
+            ln -sfn "${share}" "${WORKDIR}/media"
+        elif [ -z "$(ls -A "${WORKDIR}/media" 2>/dev/null)" ]; then
+            rm -rf "${WORKDIR}/media"
+            ln -sfn "${share}" "${WORKDIR}/media"
+        fi
+    fi
+    return 0
+}
+
+setup_venv() {
+    if [ -x "${VENV}/bin/python" ] && "${VENV}/bin/python" -c "import fastapi, uvicorn" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    if [ -z "${PKGVAR}" ]; then
+        log_err "TRIM_PKGVAR is not set; cannot create the virtual environment."
+        return 1
+    fi
+
+    local uv
+    uv="$(find_uv)" || {
+        log_err "uv not found on the host (user=$(id -un), HOME=${HOME:-<unset>}, PATH=${PATH}). Please install uv (https://docs.astral.sh/uv/) or place it on PATH, then try again."
+        return 1
+    }
+
+    # Ensure uv has a writable cache directory. The service user's home may
+    # not exist or be writable; fall back to a directory under PKGVAR.
+    local uv_cache="${HOME}/.cache/uv"
+    if ! mkdir -p "${uv_cache}" 2>/dev/null; then
+        uv_cache="${PKGVAR}/.uv-cache"
+        mkdir -p "${uv_cache}" || {
+            log_err "Cannot create uv cache directory (tried ${HOME}/.cache/uv and ${PKGVAR}/.uv-cache)."
+            return 1
+        }
+    fi
+    export UV_CACHE_DIR="${uv_cache}"
+
+    # Prefer the host's Python 3.12 runtime; if none is installed, let uv
+    # fetch a managed CPython 3.12 interpreter instead.
+    local py
+    py="$(find_python)" || py=""
+
+    rm -rf "${VENV}"
+    if [ -n "${py}" ]; then
+        "${uv}" venv "${VENV}" --python "${py}" || {
+            log_err "Failed to create Python virtual environment with uv."
+            return 1
+        }
+    else
+        "${uv}" venv "${VENV}" --python 3.12 || {
+            log_err "Failed to create Python virtual environment with uv (no Python 3.12 found on the host)."
+            return 1
+        }
+    fi
+
+    "${uv}" pip install --python "${VENV}/bin/python" -r "${APPDEST}/pyproject.toml" || {
+        log_err "Failed to install Python dependencies with uv from pyproject.toml."
+        return 1
+    }
+    return 0
+}
+
+start() {
+    if is_running; then
+        return 0
+    fi
+
+    setup_workdir || {
+        log_err "Failed to prepare working directory."
+        return 1
+    }
+
+    setup_venv || return 1
+
+    export PATH="/usr/bin:/bin:/usr/local/bin:${APPDEST}/bin:/var/apps/nodejs_v22/target/bin:${VENV}/bin:${PATH}"
+
+    cd "${WORKDIR}" || {
+        log_err "Failed to enter working directory: ${WORKDIR}"
+        return 1
+    }
+
+    nohup "${VENV}/bin/python" "${APPDEST}/main.py" --host 0.0.0.0 --port "${PORT}" >> "${LOGFILE}" 2>&1 &
+    echo $! > "${PIDFILE}"
+
+    sleep 2
+    if ! is_running; then
+        log_err "Service failed to start. Check log: ${LOGFILE}"
+        return 1
+    fi
+    return 0
+}
+
+stop() {
+    if [ -f "${PIDFILE}" ]; then
+        local pid
+        pid="$(cat "${PIDFILE}" 2>/dev/null)"
+        if [ -n "${pid}" ]; then
+            kill "${pid}" 2>/dev/null
+            local i
+            for i in 1 2 3 4 5; do
+                kill -0 "${pid}" 2>/dev/null || break
+                sleep 1
+            done
+            kill -9 "${pid}" 2>/dev/null
+        fi
+        rm -f "${PIDFILE}"
+    fi
+    return 0
+}
+
+status() {
+    if is_running; then
+        return 0
+    fi
+    return 3
+}
+
+case "$1" in
+    start)
+        start
+        exit $?
+        ;;
+    stop)
+        stop
+        exit 0
+        ;;
+    restart)
+        stop
+        start
+        exit $?
+        ;;
+    status)
+        status
+        exit $?
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|status}"
+        exit 1
+        ;;
+esac
