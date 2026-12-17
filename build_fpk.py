@@ -21,6 +21,9 @@ Usage:
 
 Downloads honor the --proxy option, or the ALL_PROXY / HTTPS_PROXY /
 HTTP_PROXY environment variables (in that order of precedence).
+
+yt-dlp downloads are cached under build/cache/ keyed by version; a cached
+binary is reused on subsequent builds instead of downloading again.
 """
 
 from __future__ import annotations
@@ -39,6 +42,8 @@ ROOT = Path(__file__).resolve().parent
 SKELETON = ROOT / "fnos.downloader-gateway"
 BUILD_DIR = ROOT / "build"
 PACK_DIR = BUILD_DIR / SKELETON.name
+# yt-dlp download cache, keyed by version; survives PACK_DIR wipes.
+CACHE_DIR = BUILD_DIR / "cache"
 
 # Pinned yt-dlp standalone release (zipapp, runs on any python3 >= 3.9).
 YTDLP_VERSION = "2026.12.12"
@@ -114,9 +119,20 @@ def resolve_proxy(cli_proxy: str | None) -> str | None:
 
 
 def fetch_ytdlp(version: str, proxy: str | None = None) -> None:
-    """Download the yt-dlp standalone binary from GitHub releases."""
+    """Place the yt-dlp standalone binary into app/bin, using a version cache.
+
+    Downloads are cached under build/cache/yt-dlp-<version>; if the cached
+    file already exists it is reused instead of downloading again.
+    """
     dest = PACK_DIR / "app" / "bin" / "yt-dlp"
     dest.parent.mkdir(parents=True, exist_ok=True)
+    cached = CACHE_DIR / f"yt-dlp-{version}"
+    if cached.is_file():
+        shutil.copy2(cached, dest)
+        size_mb = cached.stat().st_size / 1024 / 1024
+        log(f"yt-dlp {version} from cache -> app/bin/yt-dlp ({size_mb:.1f} MB)")
+        return
+
     url = YTDLP_URL if version == YTDLP_VERSION else YTDLP_URL.replace(
         YTDLP_VERSION, version
     )
@@ -141,8 +157,13 @@ def fetch_ytdlp(version: str, proxy: str | None = None) -> None:
     # A valid standalone release is ~3 MB; anything tiny is an error page.
     if len(data) < 1024 * 1024:
         fail(f"downloaded yt-dlp looks invalid ({len(data)} bytes)")
-    dest.write_bytes(data)
-    log(f"yt-dlp {version} -> app/bin/yt-dlp ({len(data) / 1024 / 1024:.1f} MB)")
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cached.write_bytes(data)
+    shutil.copy2(cached, dest)
+    log(
+        f"yt-dlp {version} -> app/bin/yt-dlp "
+        f"({len(data) / 1024 / 1024:.1f} MB, cached at {cached})"
+    )
 
 
 def merge_pyproject() -> None:
