@@ -74,6 +74,31 @@ async def drain(stream: asyncio.StreamReader | None):
 
     return msg
 
+async def exec_and_collect(logger: log.Logger, proc: asyncio.subprocess.Process, progress_cb: PROGRESS_CB):
+    stream_tasks = [
+        asyncio.create_task(pump(logger, proc.stdout, progress_cb)),
+        asyncio.create_task(drain(proc.stderr))
+    ]
+
+    await proc.wait()
+
+    _, err_msg = await asyncio.gather(*stream_tasks)
+
+    return proc.returncode, err_msg
+
+class PluginMain(Plugin[Settings]):
+    description: str = 'yt-dlp wrapper'
+    author: str = 'ZZH-Finalize'
+    version: str = '0.0.1'
+
+    settings: Settings = Field(default_factory=Settings)
+
+    def on_load(self):
+        self.regist_capability(Downloader)
+
+    def on_unload(self):
+        ...
+
 async def run_process(url, working_dir: Path, plugin: PluginMain):
     settings = plugin.settings
     cookie_file = plugin.storge_path / settings.cookie_file
@@ -161,31 +186,6 @@ async def run_process(url, working_dir: Path, plugin: PluginMain):
         stdout = asyncio.subprocess.PIPE,
         stderr = asyncio.subprocess.PIPE,
     )
-
-async def exec_and_collect(logger: log.Logger, proc: asyncio.subprocess.Process, progress_cb: PROGRESS_CB):
-    stream_tasks = [
-        asyncio.create_task(pump(logger, proc.stdout, progress_cb)),
-        asyncio.create_task(drain(proc.stderr))
-    ]
-
-    await proc.wait()
-
-    _, err_msg = await asyncio.gather(*stream_tasks)
-
-    return proc.returncode, err_msg
-
-class PluginMain(Plugin[Settings]):
-    description: str = 'yt-dlp wrapper'
-    author: str = 'ZZH-Finalize'
-    version: str = '0.0.1'
-
-    settings: Settings = Field(default_factory=Settings)
-
-    def on_load(self):
-        self.regist_capability(Downloader)
-
-    def on_unload(self):
-        ...
 
 class Downloader(DownloadCapability[PluginMain]):
     link_types: stv.LinkType = stv.LinkType.HTTPS

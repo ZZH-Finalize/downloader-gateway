@@ -97,14 +97,18 @@ def _load(name: str) -> Plugin:
     log.main.info(f'load plugin {name}')
 
     plugin_module = importlib.import_module(f'{dirs.PLUGIN_PATH}.{name}')
+    log.main.debug(f'plugin {name} module loaded')
     plugin_main_class = getattr(plugin_module, PLUGIN_MAIN)
+    log.main.debug(f'plugin {name} main class loaded')
     # 入口必须是 Plugin 的派生类（排除函数、实例等），由 pydantic 校验。
     plugin_class = TypeAdapter(type[Plugin]).validate_python(plugin_main_class)
+    log.main.debug(f'plugin {name} main class validated')
 
     # 以空数据实例化并校验：必填元数据由子类以带类型注解的类属性默认值
     # 提供，pydantic 在此检查「必填字段是否已填」与字段类型；抽象基类
     # 机制同时检查生命周期函数是否已实现。
     plugin_obj = plugin_class.model_validate({'name': name})
+    log.main.debug(f'plugin {name} validated')
 
     # 将插件的设置项合并到全局设置项中
     if plugin_obj.settings is not None:

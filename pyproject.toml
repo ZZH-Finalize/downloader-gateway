@@ -7,10 +7,10 @@ packages = ["src/"]
 
 [project]
 name = "downloader-gateway"
-version = "0.2"
+version = "0.2.2"
 description = "插件化的多渠道视频下载网关：接收 IM/接口消息，调度解析、下载、探测与后处理能力，归档到 NAS 媒体库。"
 readme = "README.md"
-requires-python = ">=3.15"
+requires-python = ">=3.12"
 license = { text = "GPL-3.0" }
 
 authors = [{ name = "zzh-finalize", email = "1462207500@qq.com" }]
@@ -33,12 +33,12 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
-    "fastapi>=0.162.2",
-    "platformdirs>=4.14.5",
-    "pydantic>=2.14.3",
-    "pydantic-settings[yaml]>=2.16.2",
+    "fastapi>=0.168.1",
+    "platformdirs>=4.15.1",
+    "pydantic>=2.14.4",
+    "pydantic-settings[yaml]>=2.16.4",
     "qbotsdk>=1.2.0",
     "ruamel-yaml>=0.19.1",
-    "uvicorn[standard]>=0.54.0",
+    "uvicorn[standard]>=0.58.0",
 ]
 

@@ -1,4 +1,4 @@
-import asyncio, re
+import asyncio, re, shutil
 import log, system_settings, worker, dirs
 import standard_values as stv
 
@@ -118,6 +118,7 @@ class FileClassifier(FileManagerCapability[PluginMain]):
 
         task_dir = media_file.parent
         for file in task_dir.iterdir():
-            file.move_into(final_path)
+            # file.move_into(final_path)
+            shutil.move(file, final_path / file.name)
 
         return final_path
