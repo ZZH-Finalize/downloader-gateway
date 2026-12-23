@@ -14,8 +14,8 @@ from qbotsdk import Bot
 from qbotsdk.model.event import C2CMessageCreate
 
 class Settings(system_settings.PluginSettings):
-    app_id: str = ''
-    app_secret: str = ''
+    app_id: str = Field(default_factory=str, description='qq机器人的appId')
+    app_secret: str = Field(default_factory=str, description='qq机器人的appSecret')
 
 class PluginMain(Plugin[Settings]):
     description: str = '提供QQ机器人接入能力'

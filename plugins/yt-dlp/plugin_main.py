@@ -1,5 +1,5 @@
 # yt-dlp\plugin_main.py
-
+from enum import StrEnum
 import asyncio, os
 import log, system_settings
 import standard_values as stv
@@ -19,24 +19,33 @@ class VideoInfo(BaseModel):
     ext: str
     platform: str = Field(alias='extractor')
 
-class Settings(system_settings.PluginSettings):
-    js_runtime: str = 'node'
-    cookie_file: Path = Path('cookies.txt')
-    container: str = 'mkv'
-    retries: int = 5
-    debug: bool = False
-    subtitle_formats: str = 'ass/srt/best'
-    subtitle_langs: str = 'zh'
-    audio_format: str = 'opus'
+class JS_RUNTIME(StrEnum):
+    DENO = 'deno'
+    NODE = 'node'
+    QUICKJS = 'quickjs'
+    BUN = 'bun'
 
-    additional_options: list[str] = [
-        '--restrict-filenames',
-        '-o', '%(title)s.%(ext)s',
-        '--embed-subs',
-        '--embed-thumbnail',
-        '--embed-metadata',
-        '--embed-chapters',
-    ]
+class Settings(system_settings.PluginSettings):
+    js_runtime: JS_RUNTIME = Field(default=JS_RUNTIME.NODE, description='JavaScript运行时')
+    cookie_file: Path = Field(default=Path('cookies.txt'), description='Cookie文件')
+    container: stv.VideoContainer = Field(default=stv.VideoContainer.MKV, description='容器格式')
+    retries: int = Field(default=5, description='重试次数')
+    debug: bool = Field(default=False, description='调试模式, 相当于传入--verbose')
+    subtitle_formats: str = Field(default='ass/srt/best', description='字幕格式')
+    subtitle_langs: str = Field(default='zh-Hans', description='字幕语言')
+    audio_format: str = Field(default='opus', description='音频格式')
+
+    additional_options: list[str] = Field(
+        description='在框架提供的选项之外附加的选项',
+        default=[
+            '--restrict-filenames',
+            '-o', '%(title)s.%(ext)s',
+            '--embed-subs',
+            '--embed-thumbnail',
+            '--embed-metadata',
+            '--embed-chapters',
+        ]
+    )
 
 def conv_float_safe(v: str) -> float | None:
     try:
@@ -113,7 +122,7 @@ async def run_process(url, working_dir: Path, plugin: PluginMain):
             'yt-dlp',
 
             # General Options:
-            '--js-runtimes', settings.js_runtime,
+            '--js-runtimes', settings.js_runtime.value,
             '--color', 'never',
             '-t', settings.container,
             # '--remote-components', 'ejs:github',

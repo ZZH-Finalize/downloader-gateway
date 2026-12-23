@@ -17,17 +17,21 @@ class LinkType(Flag):
     FTP = 1 << 2  # ftp 链接
     MAGNET = 1 << 3  # 磁力链接
 
-class Container(StrEnum):
-    """容器格式"""
-
+class VideoContainer(StrEnum):
+    """视频容器格式"""
     MP4 = 'mp4'
     MKV = 'mkv'
     WEBM = 'webm'
     FLV = 'flv'
     TS = 'ts'
+
+class AudioContainer(StrEnum):
+    """音频容器格式"""
     MP3 = 'mp3'
     M4A = 'm4a'
     FLAC = 'flac'
+
+type Container = VideoContainer | AudioContainer
 
 class VideoCodec(StrEnum):
     """视频编码"""

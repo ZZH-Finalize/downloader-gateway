@@ -1,0 +1,72 @@
+import type { JSONSchema } from './schema'
+
+export interface Task {
+    task_id: string
+    status: string
+    progress: number
+    speed: number
+    eta: number
+}
+
+export interface SettingPatch {
+    path: string
+    op: 'set' | 'add' | 'del'
+    value: unknown
+}
+
+export interface SettingsData {
+    plugins: Record<string, Record<string, unknown>>
+    [section: string]: unknown
+}
+
+export class ApiError extends Error {
+    constructor(public status: number, message: string) {
+        super(message)
+    }
+}
+
+export function errMsg(e: unknown): string {
+    return e instanceof Error ? e.message : String(e)
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    let res: Response
+    try {
+        res = await fetch(path, {
+            method,
+            headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+            body: body !== undefined ? JSON.stringify(body) : undefined,
+        })
+    } catch {
+        throw new ApiError(0, '网络请求失败, 请检查后端是否在运行')
+    }
+    if (!res.ok) {
+        let detail = `${res.status} ${res.statusText}`
+        try {
+            const data = await res.json()
+            if (typeof data?.detail === 'string') detail = data.detail
+            else if (data?.detail !== undefined) detail = JSON.stringify(data.detail)
+        } catch { /* 响应体非 JSON 时保留状态码信息 */ }
+        throw new ApiError(res.status, detail)
+    }
+    const text = await res.text()
+    return (text ? JSON.parse(text) : null) as T
+}
+
+export const api = {
+    download: (url: string) =>
+        request<{ task_id: string }>('POST', '/api/download', { url }),
+    tasks: () =>
+        request<Task[]>('GET', '/api/task'),
+    cancelTask: (id: string) =>
+        request<null>('DELETE', `/api/task/${encodeURIComponent(id)}`),
+    settings: () =>
+        request<SettingsData>('GET', '/api/settings'),
+    patchSetting: (patch: SettingPatch) =>
+        request<null>('PATCH', '/api/settings', patch),
+    plugins: () =>
+        request<{ plugins: string[] }>('GET', '/api/plugins'),
+    schema: (pluginId?: string) =>
+        request<JSONSchema>('GET',
+            pluginId === undefined ? '/api/schema' : `/api/schema/${encodeURIComponent(pluginId)}`),
+}

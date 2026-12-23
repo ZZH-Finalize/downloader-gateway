@@ -1,63 +1,98 @@
-<template>
-  <el-container class="app-container">
-    <el-header class="app-header">
-      <div class="logo">Downloader Gateway</div>
-      <el-menu
-        mode="horizontal"
-        :default-active="activeMenu"
-        router
-        class="app-menu"
-        background-color="transparent"
-        text-color="#303133"
-        active-text-color="#409eff"
-      >
-        <el-menu-item index="/">主页</el-menu-item>
-        <el-menu-item index="/settings">设置</el-menu-item>
-      </el-menu>
-    </el-header>
-    <el-main class="app-main">
-      <router-view />
-    </el-main>
-  </el-container>
-</template>
-
-<script setup>
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
-
-const route = useRoute()
-const activeMenu = computed(() => route.path)
+<script setup lang="ts">
+import { route, navigate } from './router'
+import { toasts, dismiss } from './toast'
+import HomePage from './pages/HomePage.vue'
+import SettingsPage from './pages/SettingsPage.vue'
 </script>
 
-<style scoped>
-.app-container {
-  min-height: 100vh;
-}
+<template>
+  <header class="topbar">
+    <span class="brand">Downloader</span>
+    <nav class="nav">
+      <a href="#/" :class="{ active: route.page === 'home' }" @click.prevent="navigate('')">下载</a>
+      <a href="#/settings" :class="{ active: route.page === 'settings' }" @click.prevent="navigate('settings')">设置</a>
+    </nav>
+  </header>
 
-.app-header {
+  <main class="container">
+    <HomePage v-if="route.page === 'home'" />
+    <SettingsPage v-else />
+  </main>
+
+  <div class="toasts">
+    <div v-for="t in toasts" :key="t.id" class="toast" :data-kind="t.kind" @click="dismiss(t)">
+      {{ t.text }}
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e4e7ed;
-  padding: 0 24px;
+  gap: 24px;
+  padding: 10px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
 }
 
-.logo {
-  font-size: 18px;
+.brand {
+  font-weight: 700;
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+}
+
+.nav a {
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.nav a.active {
+  background: var(--accent-weak);
+  color: var(--accent);
   font-weight: 600;
-  margin-right: 40px;
-  white-space: nowrap;
 }
 
-.app-menu {
-  flex: 1;
-  border-bottom: none;
-}
-
-.app-main {
-  padding: 24px;
-  max-width: 1200px;
-  width: 100%;
+.container {
+  max-width: 1060px;
   margin: 0 auto;
+  padding: 20px;
+}
+
+.toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 100;
+}
+
+.toast {
+  padding: 10px 14px;
+  border-radius: 8px;
+  max-width: 360px;
+  cursor: pointer;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgb(0 0 0 / .15);
+}
+
+.toast[data-kind='success'] {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.toast[data-kind='error'] {
+  border-color: var(--err);
+  color: var(--err);
 }
 </style>

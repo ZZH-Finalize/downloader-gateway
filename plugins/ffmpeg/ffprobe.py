@@ -148,7 +148,7 @@ class FFProbe(ProbeCapability[Main]):
         ext = media_file.suffix.removeprefix('.')
 
         return VideoResult(
-            container = standard_values.Container(ext),
+            container = standard_values.VideoContainer(ext),
             size=probe_result.format.size,
             duration=probe_result.format.duration,
             codec=videos[0].codec_name,

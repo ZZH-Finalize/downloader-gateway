@@ -62,13 +62,13 @@ op_map = {
 }
 
 class Match(BaseModel):
-    field: TaskField
-    op: MatchOperator
-    value: str
+    field: TaskField = Field(description='任务信息字段, 通常由探测插件给出')
+    op: MatchOperator = Field(description='操作符')
+    value: str = Field(description='值')
 
 class Rule(BaseModel):
-    path: str
-    conditions: list[Match]
+    path: str = Field(description='当所属的任意一条匹配通过后, 要使用的路径')
+    conditions: list[Match] = Field(description='匹配列表')
 
 class Settings(system_settings.PluginSettings):
     fallback_path: str = '{platform}/{author}/{title}'

@@ -23,14 +23,14 @@ __all__ = [
 # 系统设置项
 class Settings(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        # extra='forbid',
         validate_assignment=True
     )
 
 # 插件设置项
 class PluginSettings(BaseSettings):
     model_config = SettingsConfigDict(
-        extra='forbid',
+        # extra='forbid',
         validate_assignment=True,
     )
 
@@ -60,33 +60,33 @@ class GenericSettings(Settings):
     keep_files_when_failed: bool = True
 
 class NetworkSettings(Settings):
-    host: str = '0.0.0.0'
-    proxy: str = ''
+    host: str = Field(default='0.0.0.0', description='主机监听地址')
+    proxy: str = Field(default='', description='代理地址(http://xxx:xxx 或 socks5://xxx:xxx)')
 
 class ResolverSettings(Settings):
-    ids: list[str] = []
+    ids: list[str] = Field(default_factory=list, description='解析器列表, 框架收到自身无法解析的链接时会逐个调用')
 
 class DownloaderSettings(Settings):
-    https: str = 'yt-dlp'
-    magnet: str = 'qbittorrent'
-    ftp: str = ''
+    https: str = Field(default='yt-dlp', description='https前缀的链接由哪个插件处理')
+    magnet: str = Field(default='qbittorrent', description='magnet前缀的链接由哪个插件处理')
+    ftp: str = Field(default='ftp', description='ftp前缀的链接由哪个插件处理')
 
 class PostProcessSettings(Settings):
-    file_manager: str = 'classify'
-    transcoding: str = 'ffmpeg'
+    file_manager: str = Field(default='classify', description='使用哪个插件整理文件')
+    transcoding: str = Field(default='ffmpeg', description='使用哪个插件转码')
 
 class AppSettings(BaseSettings):
     model_config = SettingsConfigDict(
-        extra='forbid',
+        # extra='forbid',
         validate_assignment=True,
         yaml_file=dirs.SETTINGS_FILE
     )
 
-    generic: GenericSettings = Field(default_factory=GenericSettings)
-    network: NetworkSettings = Field(default_factory=NetworkSettings)
-    resolver: ResolverSettings = Field(default_factory=ResolverSettings)
-    downloader: DownloaderSettings = Field(default_factory=DownloaderSettings)
-    postprocess: PostProcessSettings = Field(default_factory=PostProcessSettings)
+    generic: GenericSettings = Field(default_factory=GenericSettings, description='一般设置')
+    network: NetworkSettings = Field(default_factory=NetworkSettings, description='网络相关设置')
+    resolver: ResolverSettings = Field(default_factory=ResolverSettings, description='解析器设置')
+    downloader: DownloaderSettings = Field(default_factory=DownloaderSettings, description='下载器设置')
+    postprocess: PostProcessSettings = Field(default_factory=PostProcessSettings, description='后处理设置')
 
     @classmethod
     def settings_customise_sources(cls, settings_cls: Type[BaseSettings],
