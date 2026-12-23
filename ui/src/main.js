@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import ElementPlus from 'element-plus'
+import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import 'element-plus/dist/index.css'
 import JsonEditor from 'vue-json-ui-editor'
 import App from './App.vue'
@@ -33,8 +34,18 @@ JsonEditor.setComponent('error', 'el-alert', ({ vm }) => ({
   title: vm.error,
   showIcon: true,
 }))
-JsonEditor.setComponent('arrayadd', 'el-button')
-JsonEditor.setComponent('arrayremove', 'el-button')
+JsonEditor.setComponent('arrayadd', 'el-button', () => ({
+  type: 'primary',
+  plain: true,
+  icon: 'Plus',
+  label: '添加',
+}))
+JsonEditor.setComponent('arrayremove', 'el-button', () => ({
+  type: 'danger',
+  plain: true,
+  icon: 'Delete',
+  label: '删除',
+}))
 // 标量数组(如 list[str])的行式编辑器
 JsonEditor.setComponent('arraygroup', ScalarArrayEditor, ({ field }) => ({
   disabled: field.disabled || field.readOnly,
@@ -45,6 +56,10 @@ JsonEditor.setComponent('button', 'el-button', () => ({
 }))
 
 app.use(ElementPlus)
+// 全局注册图标组件, 使 el-button 的 icon="Plus" 等字符串写法可用
+for (const [name, component] of Object.entries(ElementPlusIconsVue)) {
+  app.component(name, component)
+}
 app.use(router)
 app.component('JsonEditor', JsonEditor)
 app.mount('#app')

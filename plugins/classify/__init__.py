@@ -66,22 +66,14 @@ class Match(BaseModel):
     op: MatchOperator
     value: str
 
+class Rule(BaseModel):
     path: str
-
-# class RuleOperator(StrEnum):
-#     AND = 'AND'
-#     OR = 'OR'
-#     NOT = 'NOT'
-
-# class Rule(BaseModel):
-#     match1: Match
-#     op: RuleOperator
-#     match2: Match
+    conditions: list[Match]
 
 class Settings(system_settings.PluginSettings):
-    rules: list[Match] = Field(default_factory=list)
-
     fallback_path: str = '{platform}/{author}/{title}'
+
+    rules: list[Rule] = Field(default_factory=list)
 
 class PluginMain(Plugin[Settings]):
     author: str = 'ZZH-Finalize'
@@ -102,10 +94,11 @@ class FileClassifier(FileManagerCapability[PluginMain]):
         use_path = self.plugin.settings.fallback_path
 
         for rule in self.plugin.settings.rules:
-            if op_map[rule.op](info[rule.field], rule.value):
-                self.logger.info(f'命中规则: {rule}')
-                use_path = rule.path
-                break
+            for condition in rule.conditions:
+                if op_map[condition.op](info[condition.field], condition.value):
+                    self.logger.info(f'命中规则: {rule} - {condition}')
+                    use_path = rule.path
+                    break
 
         self.logger.debug(f'info: {info}')
         self.logger.debug(f'use_path: {use_path}')

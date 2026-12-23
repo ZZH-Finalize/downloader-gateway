@@ -250,4 +250,109 @@ onMounted(async () => {
 .settings-content :deep(form > .el-form-item:last-child) {
   display: none;
 }
+
+/* 对象数组(如规则列表): 每行的子字段横向排列, 删除按钮靠右 */
+.settings-content :deep(.json-editor-array-row) {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.settings-content :deep(.json-editor-array-row-fields) {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.settings-content :deep(.json-editor-array-row-fields > .el-form-item) {
+  margin-bottom: 8px;
+}
+
+/*
+ * 宽度自适应规则(适用于所有对象数组行, 不针对具体设置项):
+ * - 选择框/开关/数字输入等宽度可控的控件: 按内容自适应
+ * - 输入框/文本域等无法预知内容宽度的控件: 占据剩余宽度
+ */
+.settings-content
+  :deep(.json-editor-array-row-fields > .el-form-item:has(> .el-form-item__content > .el-select)) {
+  flex: 0 0 auto;
+}
+
+.settings-content
+  :deep(.json-editor-array-row-fields > .el-form-item:has(> .el-form-item__content > .el-select) .el-select) {
+  width: auto;
+}
+
+.settings-content
+  :deep(.json-editor-array-row-fields > .el-form-item:has(> .el-form-item__content > .el-switch)),
+.settings-content
+  :deep(.json-editor-array-row-fields > .el-form-item:has(> .el-form-item__content > .el-input-number)) {
+  flex: 0 0 auto;
+}
+
+.settings-content
+  :deep(.json-editor-array-row-fields > .el-form-item:has(> .el-form-item__content > .el-input)) {
+  flex: 1 1 0;
+  min-width: 160px;
+}
+
+.settings-content :deep(.json-editor-array-remove) {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* 数组标题行: 标题左、添加按钮右 */
+.settings-content :deep(.json-editor-array-header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.settings-content :deep(.json-editor-array-title) {
+  font-weight: 600;
+}
+
+/*
+ * 嵌套数组(如规则内的 conditions):
+ * 独占一整行, 并通过左边框 + 缩进体现其从属于上一级数组行,
+ * 使渲染布局与 Settings -> rules -> conditions -> Match 的逻辑层级一致
+ */
+.settings-content :deep(.json-editor-array-row-fields > .json-editor-array) {
+  flex: 1 1 100%;
+  margin: 4px 0;
+  padding: 8px 0 0 16px;
+  border-left: 2px solid var(--el-border-color-light);
+}
+
+/*
+ * 嵌套数组内的行(如单条匹配条件):
+ * 标签自适应宽度、控件内联紧凑排列,
+ * 避免继承全局 160px 标签宽度导致行过宽、与上级字段错位
+ */
+.settings-content :deep(.json-editor-array .json-editor-array-row-fields > .el-form-item) {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+}
+
+.settings-content :deep(.json-editor-array .el-form-item__label) {
+  width: auto !important;
+  min-width: 48px;
+}
+
+/* 嵌套行内的输入框固定宽度, 不随行拉伸(覆盖上方通用的 flex: 1 1 0 规则) */
+.settings-content
+  :deep(.json-editor-array .json-editor-array-row-fields > .el-form-item:has(> .el-form-item__content > .el-input)) {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.settings-content
+  :deep(.json-editor-array .json-editor-array-row-fields > .el-form-item:has(> .el-form-item__content > .el-input) .el-input) {
+  width: 200px;
+}
 </style>

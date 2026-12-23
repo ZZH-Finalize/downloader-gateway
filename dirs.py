@@ -14,7 +14,7 @@ TMP_PATH = _tmp_path[0] if _tmp_path else Path('tmp')
 # fnOS 安装后用户在应用设置中授权给本应用的目录通过 TRIM_DATA_ACCESSIBLE_PATHS
 # 注入（冒号分隔，仅含读写/只读目录，系统最低版本 V1.1.8）。取第一个授权目录作为媒体下载根目录
 _accessible_paths = get_env_path('TRIM_DATA_ACCESSIBLE_PATHS')
-MEDIA_PATH = _accessible_paths[0] if _accessible_paths else Path('media')
+MEDIA_PATH = _accessible_paths[0] if _accessible_paths else None
 
 TASK_WORKING_PATH = DATA_PATH / 'tasks'
 LOG_PATH = TMP_PATH / 'log'
