@@ -57,7 +57,7 @@ class PluginSettings(BaseSettings):
             yaml.dump(self.model_dump(mode='json'), f)
 
 class GenericSettings(Settings):
-    keep_files_when_failed: bool = True
+    keep_files_when_failed: bool = Field(default=False, description='任务失败后保留任务目录')
 
 class NetworkSettings(Settings):
     host: str = Field(default='0.0.0.0', description='主机监听地址')

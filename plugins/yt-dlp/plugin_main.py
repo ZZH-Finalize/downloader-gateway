@@ -53,15 +53,14 @@ def conv_float_safe(v: str) -> float | None:
     except ValueError:
         return None
 
-async def pump(logger: log.Logger, stream: asyncio.StreamReader | None, progress_cb: PROGRESS_CB):
-    if stream is None:
-        return
+async def pump(logger: log.Logger, stream: asyncio.StreamReader, progress_cb: PROGRESS_CB):
+    final_filepath = ''
 
     while True:
         line = await stream.readline()
         line = line.decode(errors='ignore').strip()
         if not line:
-            return
+            break
 
         if line.startswith('progress:'):
             logger.debug(line)
@@ -73,8 +72,13 @@ async def pump(logger: log.Logger, stream: asyncio.StreamReader | None, progress
                 eta = conv_float_safe(progress_part[2])
 
                 progress_cb(percent, speed, eta)
+        elif line.startswith('__final_file__:'):
+            logger.debug(line)
+            final_filepath = line.removeprefix('__final_file__:')
         else:
             logger.info(line)
+
+    return final_filepath
 
 async def drain(stream: asyncio.StreamReader | None):
     if stream is None:
@@ -86,11 +90,16 @@ async def drain(stream: asyncio.StreamReader | None):
         if not line:
             break
 
-        msg += line.decode(errors='ignore').strip()
+        msg += line.decode(errors='ignore').strip() + '\n'
 
     return msg
 
 async def exec_and_collect(logger: log.Logger, proc: asyncio.subprocess.Process, progress_cb: PROGRESS_CB):
+    if proc.stdout is None:
+        proc.terminate()
+        logger.error('process has no stdout')
+        raise DownloadError(f'yt-dlp process error (no stdout)')
+
     stream_tasks = [
         asyncio.create_task(pump(logger, proc.stdout, progress_cb)),
         asyncio.create_task(drain(proc.stderr))
@@ -98,9 +107,9 @@ async def exec_and_collect(logger: log.Logger, proc: asyncio.subprocess.Process,
 
     await proc.wait()
 
-    _, err_msg = await asyncio.gather(*stream_tasks)
+    final_filepath, err_msg = await asyncio.gather(*stream_tasks)
 
-    return proc.returncode, err_msg
+    return proc.returncode, Path(final_filepath), err_msg
 
 class PluginMain(Plugin[Settings]):
     description: str = 'yt-dlp wrapper'
@@ -149,6 +158,7 @@ async def run_process(url, working_dir: Path, plugin: PluginMain):
             '--progress',
             '--newline',
             '--progress-template', 'download:progress:%(progress._percent_str)s|%(progress.speed)s|%(progress.eta)s',
+            '--print', 'after_move:__final_file__:%(filepath)s',
 
             # Video Format Options:
             # '--format', '',
@@ -211,22 +221,26 @@ class Downloader(DownloadCapability[PluginMain]):
 
     async def run(self, url: str, working_dir: Path, progress_cb: PROGRESS_CB) -> DownloadResult:
         proc = await run_process(url, working_dir, self.plugin)
-        returncode, err_msg = await exec_and_collect(self.logger, proc, progress_cb)
+        returncode, final_file_path, err_msg = await exec_and_collect(self.logger, proc, progress_cb)
 
         if returncode != 0:
             if err_msg is not None:
                 raise DownloadError(err_msg)
             raise DownloadError('Failed to download (no stderr msg)')
 
-        info_file = next(working_dir.glob(f'*.json'))
+        info_file = next(working_dir.glob('*.json'))
         with open(info_file, 'r') as f:
             info = VideoInfo.model_validate_json(f.read())
         os.remove(info_file)
 
+        if not final_file_path.exists():
+            self.plugin.logger.info(f'yt-dlp output file {final_file_path} does not exist')
+            final_file_path = next(working_dir.glob(f'*.{info.ext}'))
+
         return DownloadResult(
             success=True,
             output_path=working_dir,
-            output_file=working_dir / f'{info.title}.{info.ext}',
+            output_file=final_file_path,
             platform=info.platform,
             author=info.channel,
             title=info.title,

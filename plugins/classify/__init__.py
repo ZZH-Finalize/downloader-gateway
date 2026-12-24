@@ -95,7 +95,7 @@ class FileClassifier(FileManagerCapability[PluginMain]):
         for rule in self.plugin.settings.rules:
             for condition in rule.conditions:
                 if op_map[condition.op](info[condition.field], condition.value):
-                    self.logger.info(f'命中规则: {rule} - {condition}')
+                    self.logger.info(f'命中规则: {condition}')
                     use_path = rule.path
                     break
 
@@ -114,6 +114,9 @@ class FileClassifier(FileManagerCapability[PluginMain]):
 
         task_dir = media_file.parent
         for file in task_dir.iterdir():
+            final_file = final_path / file.name
+            if final_file.exists():
+                os.remove(final_file)
             file.move_into(final_path)
             # shutil.move(file, final_path / file.name)
 
