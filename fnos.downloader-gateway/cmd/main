@@ -65,7 +65,7 @@ start() {
         return 1
     }
 
-    nohup "${VENV}/bin/python" "${APPDEST}/main.py" --port "${PORT}" > "${LOGFILE}" 2>&1 &
+    nohup "${VENV}/bin/python" "${APPDEST}/main.py" --port "${PORT}" > "/dev/null" 2>&1 &
     echo $! > "${PIDFILE}"
 
     sleep 2

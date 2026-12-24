@@ -33,12 +33,12 @@ class Settings(system_settings.PluginSettings):
     debug: bool = Field(default=False, description='调试模式, 相当于传入--verbose')
     subtitle_formats: str = Field(default='ass/srt/best', description='字幕格式')
     subtitle_langs: str = Field(default='zh-Hans', description='字幕语言')
-    audio_format: str = Field(default='opus', description='音频格式')
+    audio_format: stv.AudioCodec = Field(default=stv.AudioCodec.OPUS, description='音频格式')
 
     additional_options: list[str] = Field(
         description='在框架提供的选项之外附加的选项',
         default=[
-            '--restrict-filenames',
+            # '--restrict-filenames',
             '-o', '%(title)s.%(ext)s',
             '--embed-subs',
             '--embed-thumbnail',

@@ -34,8 +34,8 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
-    "fastapi>=0.168.1",
-    "platformdirs>=4.15.1",
+    "fastapi>=0.168.4",
+    "pycookiecloud>=1.0.4",
     "pydantic>=2.14.4",
     "pydantic-settings[yaml]>=2.16.4",
     "qbotsdk>=1.2.0",

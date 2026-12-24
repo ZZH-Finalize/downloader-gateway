@@ -1,6 +1,5 @@
-import asyncio, re, shutil
-from capability import PostProcessError
-import log, system_settings, worker, dirs
+import re, os
+import system_settings, dirs
 import standard_values as stv
 
 from plugin import Plugin
@@ -103,7 +102,7 @@ class FileClassifier(FileManagerCapability[PluginMain]):
         self.logger.debug(f'info: {info}')
         self.logger.debug(f'use_path: {use_path}')
 
-        if use_path.startswith('/'):
+        if os.path.isabs(use_path):
             final_path = Path(use_path.format(**info))
         else:
             if dirs.MEDIA_PATH is None:
@@ -115,7 +114,7 @@ class FileClassifier(FileManagerCapability[PluginMain]):
 
         task_dir = media_file.parent
         for file in task_dir.iterdir():
-            # file.move_into(final_path)
-            shutil.move(file, final_path / file.name)
+            file.move_into(final_path)
+            # shutil.move(file, final_path / file.name)
 
         return final_path

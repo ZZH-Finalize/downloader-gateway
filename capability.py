@@ -59,7 +59,6 @@ else:
 # 能力基类, 所有的能力都派生于此
 class Capability(BaseModel, Generic[P]):
     model_config = ConfigDict(
-        frozen=True,
         arbitrary_types_allowed=True,
     )
 
@@ -203,11 +202,13 @@ capability_table: dict[type[Capability], dict[str, Capability]] = {
     ProbeCapability: {},
     PostProcessCapability: {},
     FileManagerCapability: {},
+    ServceCapability: {},
 }
 
 def _get_base(capability: type[Capability]) -> type[Capability] | None:
     for cls in capability.mro():
         if cls in capability_table.keys():
+            log.main.info(f'{capability.__name__} is {cls.__name__}')
             return cls
     return None
 
