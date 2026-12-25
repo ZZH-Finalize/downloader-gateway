@@ -1,5 +1,5 @@
 appname          = downloader-gateway
-version          = 0.0.1
+version          = 0.0.2
 display_name     = Downloader Gateway
 desc             = Video download gateway powered by yt-dlp with ffmpeg post-processing and auto classification
 platform         = x86

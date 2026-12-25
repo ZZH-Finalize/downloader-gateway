@@ -8,7 +8,7 @@
                 }
             },
             {
-                "name": "downloader-gateway/meida",
+                "name": "downloader-gateway/media",
                 "permission": {
                     "rw": ["downloader-gateway"]
                 }
