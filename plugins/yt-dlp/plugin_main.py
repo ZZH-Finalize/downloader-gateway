@@ -31,8 +31,8 @@ class Settings(system_settings.PluginSettings):
     container: stv.VideoContainer = Field(default=stv.VideoContainer.MKV, description='容器格式')
     retries: int = Field(default=5, description='重试次数')
     debug: bool = Field(default=False, description='调试模式, 相当于传入--verbose')
-    subtitle_formats: str = Field(default='ass/srt/best', description='字幕格式')
-    subtitle_langs: str = Field(default='zh-Hans', description='字幕语言')
+    subtitle_formats: str = Field(default='ass/srt/vtt', description='字幕格式')
+    subtitle_langs: str = Field(default='zh,en', description='字幕语言')
     audio_format: stv.AudioCodec = Field(default=stv.AudioCodec.OPUS, description='音频格式')
 
     additional_options: list[str] = Field(
@@ -165,7 +165,7 @@ async def run_process(url, working_dir: Path, plugin: PluginMain):
             # '--audio-multistreams',
 
             # Subtitle Options:
-            '--write-subs', '--write-auto-subs',
+            # '--write-subs', '--write-auto-subs',
             '--sub-format', settings.subtitle_formats,
             '--sub-langs', settings.subtitle_langs,
 
