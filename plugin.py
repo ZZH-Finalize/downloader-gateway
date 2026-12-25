@@ -1,5 +1,6 @@
 # plugin.py
-import importlib, logging
+import importlib.util
+import importlib, logging, sys
 import log, capability, dirs
 import system_settings
 from typing import Generic, TypeVar, Iterable, cast
@@ -96,7 +97,26 @@ def _load(name: str) -> Plugin:
 
     log.main.info(f'load plugin {name}')
 
-    plugin_module = importlib.import_module(f'{dirs.PLUGIN_PATH}.{name}')
+    plugin_dir = dirs.PLUGIN_PATH / name
+
+    spec = importlib.util.spec_from_file_location(
+            name=name,
+            submodule_search_locations=[str(plugin_dir.resolve())],
+            location=plugin_dir / '__init__.py'
+        )
+
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f'unable to create plugin {name} spec')
+
+    plugin_module = importlib.util.module_from_spec(spec)
+
+    try:
+        sys.modules[name] = plugin_module
+        spec.loader.exec_module(plugin_module)
+    except:
+        sys.modules.pop(name, None)
+        raise
+
     log.main.debug(f'plugin {name} module loaded')
     plugin_main_class = getattr(plugin_module, PLUGIN_MAIN)
     log.main.debug(f'plugin {name} main class loaded')
@@ -122,6 +142,7 @@ async def unload(name: str) -> None:
     """卸载指定插件, 并调用其卸载生命周期函数"""
     # 调用插件的卸载生命周期函数
     try:
+        sys.modules.pop(name, None)
         plugin_obj = plugin_table[name]
         await plugin_obj.stop_service()
         plugin_obj.on_unload()
@@ -145,6 +166,9 @@ def all() -> list[str]:
 
 async def loads() -> None:
     """载入插件根目录下的全部插件"""
+    # if dirs.PLUGIN_PATH not in sys.path:
+    #     sys.path.append(str(dirs.PLUGIN_PATH.resolve()))
+
     for plugin_path in dirs.PLUGIN_PATH.iterdir():
         if plugin_path.is_dir():
             name = plugin_path.name

@@ -9,9 +9,10 @@ requirements.txt (exported from uv.lock) into a packaging directory under
 ``build/``, then invokes ``fnpack build`` to produce the ``.fpk`` file.
 
 Python dependencies are NOT bundled: this script uses ``uv export`` to
-generate ``app/requirements.txt`` from the lock file, and at runtime
-``cmd/main`` creates a virtual environment with the host Python and installs
-the dependencies from that file via pip.
+generate ``app/requirements.txt`` from the lock file, and at install/upgrade
+time ``cmd/install_callback`` / ``cmd/upgrade_callback`` create a virtual
+environment with the host Python and install the dependencies from that file
+via pip.
 
 Usage:
     python build_fpk.py                 # merge sources and build the fpk

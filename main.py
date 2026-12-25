@@ -30,9 +30,14 @@ async def main():
     log.main.info(f'proxy: {args.proxy}')
     system_settings.network.proxy = args.proxy
 
-    log.main.info(f'data: {dirs.DATA_PATH.absolute()}')
-    log.main.info(f'tmp: {dirs.TMP_PATH.absolute()}')
-    log.main.info(f'plugin: {dirs.PLUGIN_PATH.absolute()}')
+    log.main.info(f'target: {dirs.TARGET_PATH}')
+    log.main.info(f'var: {dirs.VAR_PATH}')
+
+    log.main.info(f'plugin: {dirs.PLUGIN_PATH}')
+    log.main.info(f'data: {dirs.DATA_PATH}')
+    log.main.info(f'tmp: {dirs.TMP_PATH}')
+    log.main.info(f'ui/dist: {dirs.UI_DIST_PATH}')
+    log.main.info(f'media: {dirs.MEDIA_PATH}')
 
     await plugin.loads()
 

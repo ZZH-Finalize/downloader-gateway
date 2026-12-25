@@ -33,8 +33,8 @@
                 "args": [
                     "run",
                     "main.py",
-                    "-v",
-                    "DEBUG",
+                    // "-v",
+                    // "DEBUG",
                     "--host",
                     "127.0.0.1",
                     "--port",
@@ -42,9 +42,10 @@
                 ],
                 "options": {
                     "cwd": "${workspaceFolder}",
-                    "env": {
-                        "TRIM_DATA_ACCESSIBLE_PATHS": "media"
-                    }
+                    // "env": {
+                    //     "TRIM_APPDEST": "C:/proj/downloader-gateway",
+                    //     "TRIM_PKGVAR": "C:/proj/downloader-gateway"
+                    // }
                 },
                 "problemMatcher": [
                     "$python"
@@ -120,8 +121,17 @@
                 "console": "internalConsole",
                 "justMyCode": true,
                 "cwd": "${workspaceFolder}",
+                "env": {
+                    "TRIM_APPDEST": "C:/proj/downloader-gateway",
+                    "TRIM_PKGVAR": "C:/proj/downloader-gateway"
+                },
                 "program": "main.py",
-                "args": []
+                "args": [
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "7000"
+                ]
             }
         ],
         "compounds": []

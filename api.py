@@ -1,14 +1,12 @@
 import asyncio
-from contextlib import asynccontextmanager
-from pathlib import Path
-
-import log, capability, task, system_settings, plugin, worker
+import log, task, system_settings, plugin, worker, dirs
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from typing import Callable, Any, Literal
 from pydantic import BaseModel, ValidationError
+from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -18,9 +16,6 @@ async def lifespan(app: FastAPI):
     system_settings.save()
 
 app = FastAPI(lifespan=lifespan)
-
-# 前端构建产物目录 (ui/dist), 由后端直接托管, 无需单独部署静态服务器
-UI_DIST_PATH = Path('ui') / 'dist'
 
 class DownloadArgs(BaseModel):
     url: str
@@ -216,8 +211,8 @@ def get_schema(plugin_id: str) -> dict[str, Any]:
 
 ########## 前端页面托管 ##########
 
-if (UI_DIST_PATH / 'assets').is_dir():
-    app.mount('/assets', StaticFiles(directory=UI_DIST_PATH / 'assets'), name='assets')
+if (dirs.UI_DIST_PATH / 'assets').is_dir():
+    app.mount('/assets', StaticFiles(directory=dirs.UI_DIST_PATH / 'assets'), name='assets')
 
 @app.get('/', include_in_schema=False)
 @app.get('/{full_path:path}', include_in_schema=False)
@@ -226,13 +221,13 @@ async def serve_ui(full_path: str = ''):
     if full_path.startswith('api/'):
         raise HTTPException(status_code=404, detail='not found')
 
-    if not (UI_DIST_PATH / 'index.html').is_file():
+    if not (dirs.UI_DIST_PATH / 'index.html').is_file():
         raise HTTPException(status_code=404, detail='ui not built, run `npm run build` in ui/')
 
     # 静态资源直接返回文件, 其余路径回退到 index.html (支持前端 history 路由)
-    file_path = UI_DIST_PATH / full_path
+    file_path = dirs.UI_DIST_PATH / full_path
     if full_path and file_path.is_file():
         return FileResponse(file_path)
 
-    return FileResponse(UI_DIST_PATH / 'index.html')
+    return FileResponse(dirs.UI_DIST_PATH / 'index.html')
 

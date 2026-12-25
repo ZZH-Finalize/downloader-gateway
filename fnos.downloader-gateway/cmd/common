@@ -1,0 +1,168 @@
+#!/bin/bash
+# Shared setup helper for downloader-gateway lifecycle scripts.
+# Sourced by cmd/install_callback and cmd/upgrade_callback; provides
+# setup_venv(), setup_workdir() and save_port().
+# The venv and the workdir layout (data/, tmp/, plugins/ui symlinks) are
+# (re)created only at install/upgrade time; cmd/main only checks and runs them.
+target="${TRIM_APPDEST}"
+var="${TRIM_PKGVAR}"
+home="${TRIM_PKGHOME}"
+tmp="${TRIM_PKGTMP}"
+
+WORKDIR="/var/apps/${TRIM_APPNAME}"
+VENV="${target}/.venv"
+PORT_FILE="${var}/${TRIM_APPNAME}.port"
+PIDFILE="${var}/${TRIM_APPNAME}.pid"
+LOGFILE="${var}/${TRIM_APPNAME}.log"
+
+export PATH="$PATH:/var/apps/python314/target/bin:/var/apps/nodejs_v22/target/bin:${target}/bin"
+
+log_err() {
+    if [ -n "${TRIM_TEMP_LOGFILE}" ]; then
+        echo "$1" > "${TRIM_TEMP_LOGFILE}"
+    fi
+    echo "$1" >&2
+}
+
+setup_venv() {
+    if [ -z "${target}" ]; then
+        log_err "TRIM_APPDEST is not set; cannot create the virtual environment."
+        return 1
+    fi
+
+    # Ensure pip has a writable cache directory. The service user's home may
+    # not exist or be writable; fall back to a directory under PKGVAR.
+    local pip_cache="${tmp}/.cache/pip"
+    if ! mkdir -p "${pip_cache}" 2>/dev/null; then
+        pip_cache="${var}/.pip-cache"
+        mkdir -p "${pip_cache}" || {
+            log_err "Cannot create pip cache directory (tried ${tmp}/.cache/pip and ${var}/.pip-cache)."
+            return 1
+        }
+    fi
+
+    export PIP_CACHE_DIR="${pip_cache}"
+    export PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
+
+    rm -rf "${VENV}"
+    python -m venv "${VENV}" || {
+        log_err "Failed to create Python virtual environment (python not on PATH: ${PATH}). Please install the python314 app dependency, then try again."
+        return 1
+    }
+
+    "${VENV}/bin/pip" install -r "${target}/requirements.txt" || {
+        log_err "Failed to install Python dependencies with pip from requirements.txt."
+        return 1
+    }
+    return 0
+}
+
+# Persist the service port chosen in the install wizard so cmd/main can read
+# it at every start. The wizard variable ($wizard_port) is only available
+# during install/upgrade callbacks, so it must be written to a file under
+# PKGVAR (which survives upgrades). On upgrade without wizard input the
+# previously chosen port is kept.
+save_port() {
+    local port="${wizard_port:-}"
+
+    if [ -z "${var}" ]; then
+        log_err "TRIM_PKGVAR is not set; cannot save the service port."
+        return 1
+    fi
+
+    if [ -z "${port}" ]; then
+        # No wizard input (e.g. upgrade without wizard): keep existing choice.
+        if [ -f "${PORT_FILE}" ]; then
+            return 0
+        fi
+        port="${TRIM_SERVICE_PORT:-7000}"
+    fi
+
+    if ! [[ "${port}" =~ ^[0-9]+$ ]] || [ "${port}" -lt 1 ] || [ "${port}" -gt 65535 ]; then
+        log_err "Invalid port from install wizard: '${port}'; falling back to ${TRIM_SERVICE_PORT:-7000}."
+        port="${TRIM_SERVICE_PORT:-7000}"
+    fi
+
+    echo "${port}" > "${PORT_FILE}" || {
+        log_err "Failed to write port file: ${PORT_FILE}"
+        return 1
+    }
+    return 0
+}
+
+# The service port is chosen in the install wizard and persisted by
+# cmd/install_callback / cmd/upgrade_callback (save_port) to
+# ${PKGVAR}/${TRIM_APPNAME}.port. Fall back to the manifest-declared
+# TRIM_SERVICE_PORT and finally to 7000 when the file is missing or invalid.
+PORT=""
+if [ -f "${PORT_FILE}" ]; then
+    PORT="$(cat "${PORT_FILE}" 2>/dev/null)"
+fi
+
+if ! [[ "${PORT}" =~ ^[0-9]+$ ]]; then
+    PORT="${TRIM_SERVICE_PORT:-7000}"
+fi
+
+is_running() {
+    if [ -f "${PIDFILE}" ]; then
+        local pid
+        pid="$(cat "${PIDFILE}" 2>/dev/null)"
+        if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
+            return 0
+        fi
+    fi
+    return 1
+}
+
+start() {
+    if is_running; then
+        return 0
+    fi
+
+    # The venv is created only at install/upgrade time (cmd/install_callback,
+    # cmd/upgrade_callback via setup_venv); runtime just checks it.
+    if [ ! -x "${VENV}/bin/python" ]; then
+        log_err "Python virtual environment not found at ${VENV}. Please reinstall the app to create it."
+        return 1
+    fi
+
+    cd "${WORKDIR}" || {
+        log_err "Failed to enter working directory: ${WORKDIR}"
+        return 1
+    }
+
+    nohup "${VENV}/bin/python" "${target}/main.py" --port "${PORT}" > "${LOGFILE}" 2>&1 &
+    echo $! > "${PIDFILE}"
+
+    sleep 2
+    if ! is_running; then
+        log_err "Service failed to start. Check log: ${LOGFILE}"
+        return 1
+    fi
+    return 0
+}
+
+stop() {
+    if [ -f "${PIDFILE}" ]; then
+        local pid
+        pid="$(cat "${PIDFILE}" 2>/dev/null)"
+        if [ -n "${pid}" ]; then
+            kill "${pid}" 2>/dev/null
+            local i
+            for i in 1 2 3 4 5; do
+                kill -0 "${pid}" 2>/dev/null || break
+                sleep 1
+            done
+            kill -9 "${pid}" 2>/dev/null
+        fi
+        rm -f "${PIDFILE}"
+    fi
+    return 0
+}
+
+status() {
+    if is_running; then
+        return 0
+    fi
+    return 3
+}

@@ -149,10 +149,10 @@ uv run python build_fpk.py --proxy http://127.0.0.1:7890
 ### 6.3 依赖与运行时约束
 
 - 当前方案**不把 Python wheels 或依赖环境打进 FPK**，只携带由 `uv export` 从 `uv.lock` 导出的 pip 兼容 `requirements.txt`（打包机需要 uv，运行时不需要）。
-- venv **仅在安装/升级时创建**：`cmd/install_callback` 和 `cmd/upgrade_callback` source 共享 helper `cmd/venv_setup` 的 `setup_venv()`，用 `python -m venv` 强制重建 `${TRIM_PKGVAR}/venv`，再用 pip 根据 `requirements.txt` 安装依赖。`cmd/main` 运行时只检查 venv 是否存在并直接激活运行，不创建 venv。因此 NAS 必须能访问依赖源，或另行配置其可用代理。
+- venv **仅在安装/升级时创建**：`cmd/install_callback` 和 `cmd/upgrade_callback` source 共享 helper `cmd/common` 的 `setup_venv()`，用 `python -m venv` 强制重建 `${TRIM_APPDEST}/.venv`，再用 pip 根据 `requirements.txt` 安装依赖。`cmd/main` 运行时只检查 venv 是否存在并用绝对路径直接运行，不创建 venv、不执行 activate。因此 NAS 必须能访问依赖源，或另行配置其可用代理。
 - 不要恢复“构建时下载全部 wheels 并离线打包”的旧方案，除非用户明确要求改变部署设计。
-- `manifest` 当前声明 `python312:nodejs_v22` 依赖，服务端口默认为 `7000`。修改端口、依赖或入口时，要同时检查 manifest、生命周期脚本、前端和文档。
-- `cmd/main` 必须保持 Bash/LF 和 fnOS 生命周期语义。不要脱离应用中心、在未设置 `TRIM_APPDEST`/`TRIM_PKGVAR` 的情况下直接运行启动脚本，以免路径退化为错误位置。
+- `manifest` 当前声明 `python314:nodejs_v22` 依赖，服务端口默认为 `7000`。修改端口、依赖或入口时，要同时检查 manifest、生命周期脚本、前端和文档。
+- `cmd/main` 和 `cmd/common` 必须保持 Bash/LF 和 fnOS 生命周期语义。不要脱离应用中心、在未设置 `TRIM_APPDEST`/`TRIM_PKGVAR` 的情况下直接运行启动脚本，以免路径退化为错误位置。
 
 ## 7. NAS 安装、验证与排障
 
@@ -181,7 +181,7 @@ appcenter-cli install /tmp/downloader-gateway.fpk
 | --- | --- |
 | `/var/apps/downloader-gateway/` | 应用安装根和生命周期资源 |
 | `/vol1/@appcenter/downloader-gateway/` | 应用文件，对应 `TRIM_APPDEST` |
-| `/vol1/@appdata/downloader-gateway/` | 应用数据，对应 `TRIM_PKGVAR`，包含 venv、运行日志和 pip 缓存回退目录 |
+| `/vol1/@appdata/downloader-gateway/` | 应用数据，对应 `TRIM_PKGVAR`，包含端口文件、PID 文件、运行日志和 pip 缓存回退目录 |
 | `/vol1/@apphome/downloader-gateway/` | 应用 home |
 | `/var/log/apps/downloader-gateway.log` | fnOS 应用启动日志 |
 | `/vol1/@appdata/downloader-gateway/downloader-gateway.log` | 应用进程日志 |
@@ -199,7 +199,7 @@ curl -i http://127.0.0.1:7000/
 ### 7.3 fnOS 特有注意事项
 
 - 应用中心通常以专用服务用户运行应用，而不是 SSH 的 `zzh` 用户；服务用户的 `PATH`、`HOME` 和写权限与 SSH 会话不同。
-- 保留 `cmd/venv_setup` 对可写 `PIP_CACHE_DIR` 的回退逻辑（`${HOME}/.cache/pip` → `${PKGVAR}/.pip-cache`）。不要仅因 SSH 中 `which python` 成功，就假设安装/服务进程也能找到相同的解释器。
+- 保留 `cmd/common` 对可写 `PIP_CACHE_DIR` 的回退逻辑（`${TRIM_PKGTMP}/.cache/pip` → `${PKGVAR}/.pip-cache`）。不要仅因 SSH 中 `which python` 成功，就假设安装/服务进程也能找到相同的解释器。
 - 当前主机 Python 3.14 的常见路径是 `/var/apps/python314/target/bin/python`；这是主机现状，不应替代脚本的动态查找。
 - 安装后至少检查应用状态、启动日志和 `http://127.0.0.1:7000/`。若依赖安装失败，先区分网络/代理、Python、pip、缓存权限和服务用户问题，再修改代码。
 
@@ -210,7 +210,7 @@ curl -i http://127.0.0.1:7000/
 - Python 改动：运行已有的针对性测试或可重复的最小 smoke 验证；至少对改动的 Python 文件做语法/编译检查。仓库中的手动下载脚本需要真实 URL 和网络，不要冒充自动化测试。
 - UI 改动：运行 `ui/` 下的 `npm run build`，并检查后端托管的 `ui/dist/` 是否更新。
 - 打包脚本、manifest、生命周期或原生部署改动：先运行 `--no-fnpack` 检查，再在具备 `fnpack` 时完整构建 FPK；需要实机保证时进行 NAS 安装和接口检查。
-- Bash 生命周期脚本（`fnos.downloader-gateway/cmd/` 下的 `main`、`venv_setup`、各 callback 等）：在 Windows 开发机上只用 `bash -n` 做语法检查，**不要尝试在本地执行或做功能测试**（Git Bash/MSYS 对 `ln -s`、服务用户环境等的模拟与真 Linux 不等价，测试结果不可信）；功能验证一律通过 NAS 实机安装和检查完成。
+- Bash 生命周期脚本（`fnos.downloader-gateway/cmd/` 下的 `main`、`common`、各 callback 等）：在 Windows 开发机上只用 `bash -n` 做语法检查，**不要尝试在本地执行或做功能测试**（Git Bash/MSYS 对 `ln -s`、服务用户环境等的模拟与真 Linux 不等价，测试结果不可信）；功能验证一律通过 NAS 实机安装和检查完成。
 - 文档改动：确认文档位于 `docs/`，命令、路径和版本与当前源码一致。
 - 交付前检查 `git diff` 和 `git status`，确保只包含任务相关文件，没有误加入 `.venv`、缓存、运行时数据或临时文件。
 - 最终说明实际修改、已运行的验证及其结果；未运行的测试、未执行的 NAS 部署和仍存在的环境限制必须明确列出。

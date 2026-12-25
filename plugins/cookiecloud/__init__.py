@@ -14,6 +14,12 @@ class Settings(system_settings.PluginSettings):
     password: str = Field(default='', description='加密/解密密钥')
     retry: int = Field(default=3, description='失败重试')
     period: int = Field(default=10, description='更新周期(分钟)')
+    domains: list[str] = Field(
+        description='要同步到文件内的域名列表',
+        default=[
+            '.youtube.com'
+        ]
+    )
 
 class PluginMain(Plugin[Settings]):
     author: str = 'ZZH-Finalize'
@@ -76,8 +82,13 @@ async def sync_cookie(plugin: PluginMain):
             continue
 
         lines = ['# Netscape HTTP Cookie File\n']
-        for c in data['.youtube.com']:
-            lines.append(cookie_to_netscape_line(c))
+        for domain in settings.domains:
+            if domain in data:
+                logger.info(f'write {domain} cookies')
+                for c in data[domain]:
+                    lines.append(cookie_to_netscape_line(c))
+            else:
+                logger.warning(f'{domain} is requested but server has no data')
 
         with open(plugin.tmp_path / 'cookies.txt', 'w') as f:
             f.writelines(lines)
