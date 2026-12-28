@@ -5,7 +5,7 @@ import log, system_settings
 import standard_values as stv
 
 from plugin import Plugin
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, AliasChoices
 from pathlib import Path
 from capability import *
 
@@ -15,7 +15,7 @@ class VideoInfo(BaseModel):
     id: str
     title: str
     description: str
-    channel: str
+    channel: str = Field(validation_alias=AliasChoices('channel', 'uploader'))
     ext: str
     platform: str = Field(alias='extractor')
 
@@ -38,12 +38,13 @@ class Settings(system_settings.PluginSettings):
     additional_options: list[str] = Field(
         description='在框架提供的选项之外附加的选项',
         default=[
-            # '--restrict-filenames',
+            '-S', 'res,codec:av01',
             '-o', '%(title)s.%(ext)s',
             '--embed-subs',
             '--embed-thumbnail',
             '--embed-metadata',
             '--embed-chapters',
+            # '--restrict-filenames',
         ]
     )
 
