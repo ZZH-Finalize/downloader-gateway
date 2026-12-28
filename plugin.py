@@ -1,7 +1,7 @@
 # plugin.py
 import importlib.util
 import importlib, logging, sys
-import log, capability, dirs
+import log, capability, dirs, commands
 import system_settings
 from typing import Generic, TypeVar, Iterable, cast
 from abc import abstractmethod
@@ -64,6 +64,10 @@ class Plugin(BaseModel, Generic[S]):
 
         self.capabilities.append(capability_obj)
         capability.regist(self.name, capability_obj)
+
+    def regist_command(self, cmd: str, callback: commands.CMD_CB):
+        self.logger.info(f'regist command {cmd} for {self.name}')
+        commands.add(cmd, callback)
 
     @property
     def service_capabilities(self) -> Iterable[capability.ServceCapability]:

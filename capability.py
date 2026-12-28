@@ -9,6 +9,7 @@ from abc import abstractmethod, ABC
 
 __all__ = [
     'Capability',
+    'CapabilityError',
 
     'TaskCapability',
     'ServceCapability',

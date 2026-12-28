@@ -20,20 +20,15 @@ app = FastAPI(lifespan=lifespan)
 class DownloadArgs(BaseModel):
     url: str
 
-class DownloadResponse(BaseModel):
-    task_id: str
-
 @app.post(
     '/api/download',
     responses={
         500: {'description': 'invalid settings'}
     },
 )
-async def download(args: DownloadArgs) -> DownloadResponse:
+async def download(args: DownloadArgs):
     log.main.info(f'recive download request: {args.url}')
-    _task = await worker.add(args.url)
-
-    return DownloadResponse(task_id=_task.id)
+    await worker.add(args.url)
 
 class GetTaskResponse(BaseModel):
     task_id: str

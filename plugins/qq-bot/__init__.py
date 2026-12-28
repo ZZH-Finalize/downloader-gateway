@@ -56,8 +56,7 @@ class QQPlatform(IMPlatformCapability[PluginMain]):
                 return
 
             self.logger.info(f'QQ平台发来: {event.content}')
-            task = await worker.add(event.content, notify=event.reply)
-            await event.reply(f'已添加任务 [{task.id}]')
+            await worker.add(event.content, notify=event.reply)
 
         await self.bot.start()
 

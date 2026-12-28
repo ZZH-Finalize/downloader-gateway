@@ -1,5 +1,5 @@
 import standard_values as stv
-import task, capability, log
+import task, capability, log, commands
 import system_settings, asyncio
 
 from typing import Any
@@ -178,8 +178,36 @@ async def main(_task: task.Task):
         _task.clean()
         task.remove(_task.id)
 
-async def add(url: str, notify: task.NotifyCB | None = None) -> task.Task:
-    _task = task.add(url, notify=notify)
-    _task.worker = asyncio.create_task(main(_task))
+async def __notify(notify: task.NotifyCB | None, message: str):
+    if notify:
+        await notify(message)
 
-    return _task
+async def add(url: str, notify: task.NotifyCB | None = None):
+    if not url.startswith('/'):
+        _task = task.add(url, notify=notify)
+        _task.worker = asyncio.create_task(main(_task))
+
+        await _task.notify(f'已添加任务 [{_task.id}]')
+    else:
+        command_parts = url.split(' ')
+        command = command_parts[0].removeprefix('/')
+        args = [] if len(command_parts) == 1 else command_parts[1:]
+
+        try:
+            if not commands.has(command):
+                msg = f'命令{command}不存在'
+                await __notify(notify, msg)
+                log.main.warning(msg)
+                return
+
+            res = await commands.exec(command, args)
+            msg = f'命令{command}执行完成'
+            if res:
+                msg += ': ' + res
+            await __notify(notify, msg)
+            log.main.info(msg)
+        except Exception as e:
+            msg = f'命令{command}出现异常: {e}'
+            await __notify(notify, msg)
+            log.main.error(msg)
+

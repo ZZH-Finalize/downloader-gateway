@@ -121,10 +121,7 @@
                 "console": "internalConsole",
                 "justMyCode": true,
                 "cwd": "${workspaceFolder}",
-                "env": {
-                    "TRIM_APPDEST": "C:/proj/downloader-gateway",
-                    "TRIM_PKGVAR": "C:/proj/downloader-gateway"
-                },
+                "env": {},
                 "program": "main.py",
                 "args": [
                     "--host",
