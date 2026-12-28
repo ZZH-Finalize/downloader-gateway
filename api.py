@@ -1,4 +1,5 @@
 import asyncio
+from capability import ResolveResult
 import log, task, system_settings, plugin, worker, dirs
 
 from fastapi import FastAPI, HTTPException
@@ -37,6 +38,8 @@ class GetTaskResponse(BaseModel):
     speed: float
     eta: float
 
+    metadata: ResolveResult | None
+
 @app.get(
     '/api/task',
 )
@@ -48,6 +51,7 @@ async def get_tasks() -> list[GetTaskResponse]:
             progress=_task.progress,
             speed=_task.speed,
             eta=_task.eta,
+            metadata=_task.resolved_info
         ) for _task in task.list()
     ]
 

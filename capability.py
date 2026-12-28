@@ -4,7 +4,7 @@ import standard_values as stv
 
 from pathlib import Path
 from typing import TYPE_CHECKING, cast, Generic, TypeVar, TypeGuard, Callable, Awaitable
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from abc import abstractmethod, ABC
 
 __all__ = [
@@ -33,7 +33,6 @@ __all__ = [
     'AudioResult',
     'StreamNum',
     'ProbeResult',
-    'MediaInfo',
     'ProbeCapability',
     'ProbeError',
 
@@ -93,12 +92,18 @@ class LinkProcessCapability(TaskCapability[P]):
     link_types: stv.LinkType
 
 class ResolveResult(BaseModel):
-    # 解析器是否成功完成解析
-    success: bool
-    # 链接类型
-    link_type: stv.LinkType = stv.LinkType.UNKNOWN
-    # 由上级链接解析得到的资源直链, 当解析器不具备下载能力时, 此字段有效
-    url: str = ''
+    # 如果解析器找到新的链接则填入新链接, 否则url原样填入
+    url: str
+    # 标题
+    title: str
+    # 平台
+    platform: str
+    # 作者
+    author: str
+    # 扩展名
+    ext: str
+    # 时长
+    duration: float
 
 # 解析链接和元数据的能力, 在下载前调用一次, 属于任务型能力
 class ResolveCapability(LinkProcessCapability[P]):
@@ -110,16 +115,6 @@ class ResolveError(CapabilityError):
     ...
 
 class DownloadResult(BaseModel):
-    # 下载器是否成功完成下载
-    success: bool
-    # 标题
-    title: str
-    # 平台
-    platform: str
-    # 作者
-    author: str
-    # 输出文件路径
-    output_path: Path
     # 输出文件名
     output_file: Path
 
@@ -128,7 +123,7 @@ type PROGRESS_CB = Callable[[float | None, float | None, float | None], None]
 # 下载能力, 在下载时才会调用一次, 属于任务型能力
 class DownloadCapability(LinkProcessCapability[P]):
     @abstractmethod
-    async def run(self, url: str, working_dir: Path, progress_cb: PROGRESS_CB) -> DownloadResult:
+    async def run(self, info: ResolveResult, working_dir: Path, progress_cb: PROGRESS_CB) -> DownloadResult:
         raise NotImplementedError
 
 class DownloadError(CapabilityError):
@@ -156,12 +151,6 @@ class AudioResult(ProbeResultBase):
 
 type ProbeResult = VideoResult | AudioResult
 
-class MediaInfo(BaseModel):
-    title: str
-    platform: str
-    author: str
-    media: ProbeResult
-
 # 探测能力, 用于下载完成后探测文件信息
 class ProbeCapability(TaskCapability[P]):
     @abstractmethod
@@ -185,7 +174,7 @@ class TranscodingCapability(PostProcessCapability[P]):
 
 class FileManagerCapability(PostProcessCapability[P]):
     @abstractmethod
-    async def run(self, media_file: Path, info: dict) -> Path:
+    async def run(self, info: ResolveResult) -> Path:
         raise NotImplementedError
 
 # 消息平台能力, 需要长期运行监听用户发来的消息, 属于服务型能力

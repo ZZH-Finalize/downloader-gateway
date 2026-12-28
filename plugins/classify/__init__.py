@@ -11,16 +11,10 @@ from enum import StrEnum
 class TaskField(StrEnum):
     URL = 'url'
     TITLE = 'title'
-    FILE = 'file'
-    AUTHOR = 'author'
-    DURATION = 'duration'
-    SIZE = 'size'
     PLATFORM = 'platform'
-    CONTAINER = 'container'
-    CODEC = 'codec'
-    BITRATE = 'bitrate'
-    HEIGHT = 'height'
-    WIDTH = 'width'
+    AUTHOR = 'author'
+    EXT = 'ext'
+    DURATION = 'duration'
 
 class MatchOperator(StrEnum):
     # equal
@@ -87,14 +81,14 @@ class PluginMain(Plugin[Settings]):
     def on_unload(self) -> None:
         ...
 
-
 class FileClassifier(FileManagerCapability[PluginMain]):
-    async def run(self, media_file: Path, info: dict):
+    async def run(self, info: ResolveResult):
         use_path = self.plugin.settings.fallback_path
+        info_dict = info.model_dump()
 
         for rule in self.plugin.settings.rules:
             for condition in rule.conditions:
-                if op_map[condition.op](info[condition.field], condition.value):
+                if op_map[condition.op](info_dict[condition.field], condition.value):
                     self.logger.info(f'命中规则: {condition}')
                     use_path = rule.path
                     break
@@ -103,21 +97,13 @@ class FileClassifier(FileManagerCapability[PluginMain]):
         self.logger.debug(f'use_path: {use_path}')
 
         if os.path.isabs(use_path):
-            final_path = Path(use_path.format(**info))
+            final_path = Path(use_path.format(**info_dict))
         else:
             if dirs.MEDIA_PATH is None:
                 raise PostProcessError('未设置媒体目录')
 
-            final_path = dirs.MEDIA_PATH / use_path.format(**info)
+            final_path = dirs.MEDIA_PATH / use_path.format(**info_dict)
 
         final_path.mkdir(parents=True, exist_ok=True)
-
-        task_dir = media_file.parent
-        for file in task_dir.iterdir():
-            final_file = final_path / file.name
-            if final_file.exists():
-                os.remove(final_file)
-            file.move_into(final_path)
-            # shutil.move(file, final_path / file.name)
 
         return final_path

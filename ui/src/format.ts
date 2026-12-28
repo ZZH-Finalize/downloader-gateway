@@ -23,13 +23,18 @@ export function toPercent(progress: number): number {
     return progress
 }
 
+// 与后端 standard_values.py 的 TaskStatus 枚举一一对应
 const STATUS_LABELS: Record<string, string> = {
-    pending: '等待中', queued: '排队中', waiting: '等待中',
-    downloading: '下载中', running: '进行中', active: '下载中',
-    paused: '已暂停',
-    finished: '已完成', completed: '已完成', done: '已完成', success: '已完成',
-    error: '出错', failed: '失败',
-    cancelled: '已取消', canceled: '已取消',
+    created: '已创建',
+    parsing: '解析中',
+    downloading: '下载中',
+    probing: '探测中',
+    post_processing: '后处理中',
+    archiving: '归档中',
+    completed: '已完成',
+    completed_with_warnings: '带警告完成',
+    failed: '失败',
+    cancelled: '已取消',
 }
 export function statusLabel(status: string): string {
     return STATUS_LABELS[status] ?? status
@@ -37,10 +42,13 @@ export function statusLabel(status: string): string {
 
 type Tone = 'active' | 'ok' | 'err' | 'warn' | 'idle'
 const STATUS_TONES: Record<string, Tone> = {
-    downloading: 'active', running: 'active', active: 'active',
-    pending: 'warn', queued: 'warn', waiting: 'warn',
-    finished: 'ok', completed: 'ok', done: 'ok', success: 'ok',
-    error: 'err', failed: 'err',
+    created: 'idle',
+    parsing: 'active', downloading: 'active', probing: 'active',
+    post_processing: 'active', archiving: 'active',
+    completed: 'ok',
+    completed_with_warnings: 'warn',
+    failed: 'err',
+    cancelled: 'idle',
 }
 export function statusTone(status: string): Tone {
     return STATUS_TONES[status] ?? 'idle'

@@ -23,14 +23,14 @@ __all__ = [
 # 系统设置项
 class Settings(BaseModel):
     model_config = ConfigDict(
-        # extra='forbid',
+        extra='ignore',
         validate_assignment=True
     )
 
 # 插件设置项
 class PluginSettings(BaseSettings):
     model_config = SettingsConfigDict(
-        # extra='forbid',
+        extra='ignore',
         validate_assignment=True,
     )
 
@@ -64,7 +64,10 @@ class NetworkSettings(Settings):
     proxy: str = Field(default='', description='代理地址(http://xxx:xxx 或 socks5://xxx:xxx)')
 
 class ResolverSettings(Settings):
-    ids: list[str] = Field(default_factory=list, description='解析器列表, 框架收到自身无法解析的链接时会逐个调用')
+    ids: list[str] = Field(
+        description='解析器列表, 框架收到自身无法解析的链接时会逐个调用',
+        default=['yt-dlp']
+    )
 
 class DownloaderSettings(Settings):
     https: str = Field(default='yt-dlp', description='https前缀的链接由哪个插件处理')

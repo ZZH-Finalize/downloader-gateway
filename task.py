@@ -1,11 +1,10 @@
-import asyncio, shutil, time
-from xml.sax.handler import property_declaration_handler
-import log, dirs, system_settings
+import asyncio
+import log, dirs
 
 from typing import Any, Callable, Awaitable
 from pathlib import Path
 from standard_values import *
-from capability import DownloadResult, MediaInfo, ProbeResult
+from capability import ResolveResult, DownloadResult, ProbeResult
 
 type NotifyCB = Callable[[str], Awaitable]
 
@@ -17,11 +16,13 @@ class Task:
         self.status = TaskStatus.CREATED
         self.working_dir = dirs.TASK_WORKING_PATH / self.id
         self.working_dir.mkdir(exist_ok=True)
+        self.target_dir = Path()
 
         # 运行时数据 & 状态
         self._notify: NotifyCB | None = None
-        self._info: MediaInfo | None = None
-        self.output_file = Path()
+        self.resolved_info: ResolveResult | None = None
+        self.download_info: DownloadResult | None = None
+        self.media_info: ProbeResult | None = None
 
         # 百分比进度
         self.progress = 0.0
@@ -29,7 +30,6 @@ class Task:
         self.speed = 0.0
         # 剩余时间(单位: 秒)
         self.eta = 0.0
-
         # 工作协程
         self.worker: asyncio.Task | None = None
 
@@ -37,6 +37,8 @@ class Task:
         self.cancel()
 
     async def notify(self, message: str):
+        log.main.info(message)
+
         if self._notify is None:
             return
 
@@ -44,18 +46,6 @@ class Task:
             await self._notify(message)
         except Exception as e:
             log.main.exception(f'任务 [{self.id}] 通知失败')
-
-    def record_info(self, download: DownloadResult, probe: ProbeResult):
-        self._info = MediaInfo(
-            title=download.title,
-            platform=download.platform,
-            author=download.author,
-            media=probe
-        )
-
-    @property
-    def info(self) -> MediaInfo | None:
-        return self._info
 
     def update_progress(self, progress: float | None, speed: float | None, eta: float | None):
         if progress is not None:
@@ -71,17 +61,6 @@ class Task:
         if self.worker is not None:
             self.worker.cancel()
             self.worker = None
-
-    def __remove_cwd(self):
-        shutil.rmtree(self.working_dir, ignore_errors=True)
-
-    def clean(self):
-        self.cancel()
-
-        if self.status == TaskStatus.COMPLETED:
-            self.__remove_cwd()
-        elif not system_settings.generic.keep_files_when_failed:
-            self.__remove_cwd()
 
 task_map: dict[str, Task] = {}
 

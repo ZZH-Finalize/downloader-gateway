@@ -1,11 +1,27 @@
 import type { JSONSchema } from './schema'
 
+export interface ResolveResult {
+    // 如果解析器找到新的链接则填入新链接, 否则url原样填入
+    url: string
+    // 标题
+    title: string
+    // 平台
+    platform: string
+    // 作者
+    author: string
+    // 扩展名
+    ext: string
+    // 时长
+    duration: number
+}
+
 export interface Task {
     task_id: string
     status: string
     progress: number
     speed: number
     eta: number
+    metadata: ResolveResult
 }
 
 export interface SettingPatch {

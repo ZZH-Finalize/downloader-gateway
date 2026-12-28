@@ -1,0 +1,106 @@
+import asyncio, os
+import standard_values as stv
+import log, system_settings
+
+from pathlib import Path
+from capability import *
+from .common import *
+
+def conv_float_safe(v: str) -> float | None:
+    try:
+        return float(v)
+    except ValueError:
+        return None
+
+async def pump(logger: log.Logger, stream: asyncio.StreamReader, progress_cb: PROGRESS_CB):
+    final_filepath = ''
+
+    while True:
+        line = await stream.readline()
+        line = line.decode(errors='ignore').strip()
+        if not line:
+            break
+
+        if line.startswith('progress:'):
+            logger.debug(line)
+            line = line.removeprefix('progress:')
+            progress_part = line.split('|')
+            if len(progress_part) == 3:
+                percent = conv_float_safe(progress_part[0].removesuffix('%'))
+                speed = conv_float_safe(progress_part[1])
+                eta = conv_float_safe(progress_part[2])
+
+                progress_cb(percent, speed, eta)
+        elif line.startswith('__final_file__:'):
+            logger.debug(line)
+            final_filepath = line.removeprefix('__final_file__:')
+        else:
+            logger.info(line)
+
+    return final_filepath
+
+class Downloader(DownloadCapability[PluginMain]):
+    link_types: stv.LinkType = stv.LinkType.HTTPS
+
+    async def exec_and_collect(self, proc: asyncio.subprocess.Process, progress_cb: PROGRESS_CB):
+        if proc.stdout is None:
+            proc.terminate()
+            self.logger.error('process has no stdout')
+            raise DownloadError(f'yt-dlp process error (no stdout)')
+
+        stream_tasks = [
+            asyncio.create_task(pump(self.logger, proc.stdout, progress_cb)),
+            asyncio.create_task(drain(proc.stderr))
+        ]
+
+        await proc.wait()
+
+        final_filepath, err_msg = await asyncio.gather(*stream_tasks)
+
+        return proc.returncode, Path(final_filepath), err_msg
+
+    async def run(self, info: ResolveResult, working_dir: Path, progress_cb: PROGRESS_CB) -> DownloadResult:
+        settings = self.plugin.settings
+
+        flags = [
+            '-o', '%(title)s.%(ext)s',
+            '--js-runtimes', settings.js_runtime.value,
+            '--color', 'never',
+
+            '--retries', str(settings.retries),
+
+            '--progress',
+            '--newline',
+            '--progress-template', 'download:progress:%(progress._percent_str)s|%(progress.speed)s|%(progress.eta)s',
+            '--print', 'after_move:__final_file__:%(filepath)s',
+
+            '--sub-format', settings.subtitle_formats,
+            '--sub-langs', settings.subtitle_langs,
+            '--audio-format', settings.audio_format,
+        ]
+
+        if info.platform != 'twitter':
+            flags.extend(['-t', settings.container])
+
+        flags.extend(settings.additional_options)
+
+        proc = await self.plugin.run_process(info.url, working_dir, flags)
+        returncode, final_filepath, err_msg = await self.exec_and_collect(proc, progress_cb)
+
+        if returncode != 0:
+            if err_msg is not None:
+                raise DownloadError(err_msg)
+            raise DownloadError('Failed to download (no stderr msg)')
+
+        # 确保最终文件路径正确
+        if not final_filepath.exists():
+            self.plugin.logger.info(f'yt-dlp output file {final_filepath} does not exist, try to glob file')
+            final_filepath = next(working_dir.glob(f'*.{info.ext}'))
+
+        # 二次检查是为了确定fallback路径会不会也出现问题
+        if not final_filepath.exists():
+            raise DownloadError(f'final filepath not exist: {final_filepath}')
+
+        return DownloadResult(
+            output_file=final_filepath,
+        )

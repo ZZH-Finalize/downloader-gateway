@@ -3,7 +3,8 @@ import asyncio
 import system_settings, log
 
 from .plugin_main import *
-
+from .downloader import *
+from .resolver import *
 
 def progress(a: float | None, b: float | None, c: float | None):
     pass
@@ -11,8 +12,9 @@ def progress(a: float | None, b: float | None, c: float | None):
 async def download(url: str):
     plug = PluginMain(name='yt-dlp')
     dl = Downloader(plugin=plug)
+    re = Resolver(plugin=plug)
 
-    print(await dl.run(url, Path('.'), progress))
+    print(await dl.run(await re.run(url, Path('.')), Path('.'), progress))
 
 
 if __name__ == '__main__':
