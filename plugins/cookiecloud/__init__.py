@@ -51,7 +51,7 @@ class PluginMain(Plugin[Settings]):
         client = PyCookieCloud(url, uuid, password)
         data = client.get_decrypted_data()
 
-        logger.debug(f'cookie data: {data}')
+        # logger.debug(f'cookie data: {data}')
 
         if data is None:
             sleep = 5

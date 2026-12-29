@@ -94,7 +94,7 @@ class Downloader(DownloadCapability[PluginMain]):
 
         # 确保最终文件路径正确
         if not final_filepath.exists():
-            self.plugin.logger.info(f'yt-dlp output file {final_filepath} does not exist, try to glob file')
+            self.logger.info(f'yt-dlp output file {final_filepath} does not exist, try to glob file')
             final_filepath = next(working_dir.glob(f'*.{info.ext}'))
 
         # 二次检查是为了确定fallback路径会不会也出现问题

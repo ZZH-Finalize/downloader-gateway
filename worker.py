@@ -42,14 +42,8 @@ def identify(_task: task.Task) -> stv.LinkType:
 async def resolve(_task: task.Task) -> capability.ResolveResult:
     _task.status = task.TaskStatus.PARSING
 
-    for plugin_name in system_settings.resolver.ids:
-        cap = capability.lookup(capability.ResolveCapability, plugin_name)
-        try:
-            return await cap.run(_task.url, _task.working_dir)
-        except:
-            log.main.exception(f'plugin {plugin_name} unable to resolve')
-
-    raise capability.ProbeError('unable to resolve metadata')
+    cap = capability.lookup(capability.ResolveCapability, system_settings.resolver.id)
+    return await cap.run(_task.url, _task.working_dir)
 
 async def download(link_type: stv.LinkType, _task: task.Task) -> capability.DownloadResult:
     _task.status = task.TaskStatus.DOWNLOADING

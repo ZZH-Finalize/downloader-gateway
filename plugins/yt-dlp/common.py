@@ -7,6 +7,16 @@ if TYPE_CHECKING:
 else:
     PluginMain = TypeVar('PluginMain')
 
+async def display(stream: asyncio.StreamReader | None):
+    if stream is None:
+        return None
+    while True:
+        line = await stream.readline()
+        if not line:
+            break
+
+        print(line)
+
 async def drain(stream: asyncio.StreamReader | None):
     if stream is None:
         return None

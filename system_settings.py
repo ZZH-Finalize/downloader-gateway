@@ -64,10 +64,7 @@ class NetworkSettings(Settings):
     proxy: str = Field(default='', description='代理地址(http://xxx:xxx 或 socks5://xxx:xxx)')
 
 class ResolverSettings(Settings):
-    ids: list[str] = Field(
-        description='解析器列表, 框架收到自身无法解析的链接时会逐个调用',
-        default=['yt-dlp']
-    )
+    id: str = Field(default='yt-dlp', description='元数据解析器')
 
 class DownloaderSettings(Settings):
     https: str = Field(default='yt-dlp', description='https前缀的链接由哪个插件处理')

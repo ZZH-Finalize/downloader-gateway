@@ -14,11 +14,14 @@ const tone = computed(() => statusTone(props.task.status))
   <li class="task card">
     <div class="row">
       <span class="badge" :data-tone="tone">{{ statusLabel(task.status) }}</span>
-      <span class="task-id mono" :title="task.task_id">{{ task.task_id }}</span>
+      <span class="task-title" :title="task.metadata?.title">{{ task.metadata?.title || task.task_id }}</span>
       <span class="spacer" />
       <span class="metric">{{ formatSpeed(task.speed) }}</span>
       <span class="metric">剩余 {{ formatEta(task.eta) }}</span>
       <button class="btn-icon danger" title="取消任务" @click="emit('cancel')">✕</button>
+    </div>
+    <div v-if="task.metadata?.url" class="row">
+      <span class="task-url mono" :title="task.metadata.url">{{ task.metadata.url }}</span>
     </div>
     <div class="row">
       <div class="bar">
@@ -76,7 +79,14 @@ const tone = computed(() => statusTone(props.task.status))
   color: var(--warn);
 }
 
-.task-id {
+.task-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.task-url {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
