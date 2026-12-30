@@ -1,5 +1,5 @@
-import asyncio, logging, os, socket, dirs
-import plugin, capability, system_settings, task, log, api
+import asyncio, logging, os, socket
+import plugin, system_settings, log, api, dirs, history
 
 from argparse import ArgumentParser
 
@@ -39,15 +39,18 @@ async def main():
     log.main.info(f'ui/dist: {dirs.UI_DIST_PATH}')
     log.main.info(f'media: {dirs.MEDIA_PATH}')
 
+    await history.open()
     await plugin.loads()
 
     import uvicorn
 
     log.main.info(f'starting server')
-    http_config = uvicorn.Config(api.app,
-                                 host=system_settings.network.host,
-                                 port=args.port,
-                                 log_level=args.verbose)
+    http_config = uvicorn.Config(
+        api.app,
+        host=system_settings.network.host,
+        port=args.port,
+        log_level=args.verbose
+    )
     http_server = uvicorn.Server(http_config)
 
     # fnOS 统一网关: TRIM_APPDEST 已设置且平台支持 AF_UNIX 时,
@@ -70,6 +73,7 @@ async def main():
         if unix_server is not None:
             uds_path.unlink(missing_ok=True)
         system_settings.save()
+        await history.close()
 
 if __name__ == '__main__':
     try:

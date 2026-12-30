@@ -4,7 +4,12 @@ from typing import Awaitable, Callable
 
 type CMD_CB = Callable[[list[str]], Awaitable[str|None]]
 
-commands: dict[str, CMD_CB] = {}
+async def __list_cb(args: list[str]) -> str:
+    return '\n'.join(commands.keys())
+
+commands: dict[str, CMD_CB] = {
+    'list': __list_cb
+}
 
 def add(command: str, callback: CMD_CB):
     log.main.debug(f'regist {command}')

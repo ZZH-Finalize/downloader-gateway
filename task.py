@@ -3,8 +3,10 @@ import log, dirs
 
 from typing import Any, Callable, Awaitable
 from pathlib import Path
+from datetime import datetime
 from standard_values import *
 from capability import ResolveResult, DownloadResult, ProbeResult
+from hashlib import md5 as hash_func
 
 type NotifyCB = Callable[[str], Awaitable]
 
@@ -17,6 +19,7 @@ class Task:
         self.working_dir = dirs.TASK_WORKING_PATH / self.id
         self.working_dir.mkdir(exist_ok=True)
         self.target_dir = Path()
+        self.created_at: datetime = datetime.now()
 
         # 运行时数据 & 状态
         self._notify: NotifyCB | None = None
@@ -36,7 +39,12 @@ class Task:
     def __del__(self):
         self.cancel()
 
+    def hash(self):
+        assert self.resolved_info is not None
+        return hash_func(self.resolved_info.url.encode('utf-8')).hexdigest()
+
     async def notify(self, message: str):
+        message = f'任务 [{self.id}] ' + message
         log.main.info(message)
 
         if self._notify is None:
@@ -63,8 +71,6 @@ class Task:
             self.worker = None
 
 task_map: dict[str, Task] = {}
-
-from hashlib import md5 as hash_func
 
 def add(url: str, notify: NotifyCB | None = None) -> Task:
     task_id = hash_func(url.encode('utf-8')).hexdigest()[:16]

@@ -34,6 +34,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
+    "aiosqlite>=0.22.1",
     "fastapi>=0.168.4",
     "pycookiecloud>=1.0.4",
     "pydantic>=2.14.4",

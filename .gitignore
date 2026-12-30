@@ -224,3 +224,4 @@ tmp/
 media/
 ui/node_modules/
 probe/
+history.db

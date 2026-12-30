@@ -1,6 +1,6 @@
 import asyncio
 from capability import ResolveResult
-import log, task, system_settings, plugin, worker, dirs
+import log, task, system_settings, plugin, worker, dirs, history
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -15,6 +15,7 @@ async def lifespan(app: FastAPI):
     # uvicorn 收到信号后会在优雅关闭阶段触发 lifespan shutdown，
     # 早于其重新抛出信号终结进程，因此这里是保存设置的可靠时机
     system_settings.save()
+    await history.close()
 
 app = FastAPI(lifespan=lifespan)
 

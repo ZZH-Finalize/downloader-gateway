@@ -1,9 +1,10 @@
 import standard_values as stv
-import task, capability, log, commands
+import task, capability, log, commands, history
 import system_settings, asyncio, shutil
 
 from typing import Any
 from pathlib import Path
+from datetime import datetime
 
 type_mapping = {
     'http': stv.LinkType.HTTPS,
@@ -104,7 +105,18 @@ async def complete(_task: task.Task):
 
     _task.status = task.TaskStatus.COMPLETED
 
+    task_key = _task.hash()
+
+    if not await history.exists(task_key):
+        await history.put(task_key, history.DownloadHistory(
+            url=_task.resolved_info.url,
+            file_path=_task.download_info.output_file,
+            created_at=_task.created_at,
+            finished_at=datetime.now()
+        ))
+
     complete_msg = [
+        '完成!',
         f'平台: {_task.resolved_info.platform}',
         f'作者: {_task.resolved_info.author}',
         f'文件名: {_task.download_info.output_file.name}',
@@ -123,7 +135,6 @@ async def complete(_task: task.Task):
         case capability.AudioResult():
             complete_msg.append('采样率: {:.2f}Kbps'.format(_task.media_info.sample_rate / 1000))\
 
-    complete_msg.append(f'任务 [{_task.id}] 完成!')
     await _task.notify('\n'.join(complete_msg))
 
 def remove_cwd(_task: task.Task):
@@ -147,19 +158,43 @@ async def main(_task: task.Task):
 
         # resolve metadata
         _task.resolved_info = await resolve(_task)
-        # find final path
-        _task.target_dir = await file_manager(_task)
-        await _task.notify(f'任务 [{_task.id}] 解析成功\n文件将保存在: {_task.target_dir}')
-        # download
-        _task.download_info = await download(link_type, _task)
+
+        # fetch history info
+        task_key = _task.hash()
+        history_info = await history.get(task_key)
+        if history_info is None or not history_info.file_path.exists():
+            if history_info is not None:
+                await history.delete(task_key)
+                await _task.notify(f'曾经下载过, 但文件已丢失')
+
+            # find final path
+            _task.target_dir = await file_manager(_task)
+            await _task.notify(f'解析成功\n文件将保存在: {_task.target_dir}')
+            # download
+            _task.download_info = await download(link_type, _task)
+        else:
+            _task.download_info = capability.DownloadResult(
+                output_file=history_info.file_path
+            )
+
+            messages = [
+                '曾经下载过',
+                f'创建时间: {history_info.created_at}',
+                f'完成时间: {history_info.finished_at}',
+                f'url: {history_info.url}',
+                f'文件位于: {history_info.file_path.resolve()}',
+            ]
+
+            await _task.notify('\n'.join(messages))
+
         # probe output file
         _task.media_info = await probe(_task)
         # task complete
         await complete(_task)
     except capability.CapabilityError as e:
-        await _task.notify(f'任务 [{_task.id}] 发生插件错误!\n{e}')
+        await _task.notify(f'发生插件错误!\n{e}')
     except Exception as e:
-        await _task.notify(f'任务 [{_task.id}] 发生错误\n{e}')
+        await _task.notify(f'发生错误\n{e}')
     finally:
         clean(_task)
         task.remove(_task.id)
@@ -173,7 +208,7 @@ async def add(url: str, notify: task.NotifyCB | None = None):
         _task = task.add(url, notify=notify)
         _task.worker = asyncio.create_task(main(_task))
 
-        await _task.notify(f'已添加任务 [{_task.id}]')
+        await _task.notify(f'已添加')
     else:
         command_parts = url.split(' ')
         command = command_parts[0].removeprefix('/')
