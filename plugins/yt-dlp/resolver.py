@@ -56,6 +56,5 @@ class Resolver(ResolveCapability[PluginMain]):
         info_file = next(working_dir.glob('*.json'))
         with open(info_file, 'r') as f:
             info = VideoInfo.model_validate_json(f.read())
-        os.remove(info_file)
 
         return ResolveResult.model_validate(info.model_dump())

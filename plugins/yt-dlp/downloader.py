@@ -17,7 +17,7 @@ async def pump(logger: log.Logger, stream: asyncio.StreamReader, progress_cb: PR
 
     while True:
         line = await stream.readline()
-        line = line.decode(errors='ignore').strip()
+        line = line.decode(encoding='utf-8', errors='ignore').strip()
         if not line:
             break
 
@@ -71,6 +71,7 @@ class Downloader(DownloadCapability[PluginMain]):
 
             '--progress',
             '--newline',
+            '--encoding', 'utf-8',
             '--progress-template', 'download:progress:%(progress._percent_str)s|%(progress.speed)s|%(progress.eta)s',
             '--print', 'after_move:__final_file__:%(filepath)s',
 
@@ -95,11 +96,10 @@ class Downloader(DownloadCapability[PluginMain]):
         # 确保最终文件路径正确
         if not final_filepath.exists():
             self.logger.info(f'yt-dlp output file {final_filepath} does not exist, try to glob file')
-            final_filepath = next(working_dir.glob(f'*.{info.ext}'))
-
-        # 二次检查是为了确定fallback路径会不会也出现问题
-        if not final_filepath.exists():
-            raise DownloadError(f'final filepath not exist: {final_filepath}')
+            try:
+                final_filepath = next(working_dir.glob(f'*{final_filepath.suffix}'))
+            except:
+                raise DownloadError(f'final filepath not exist: {final_filepath} and glob failed')
 
         return DownloadResult(
             output_file=final_filepath,

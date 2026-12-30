@@ -276,6 +276,7 @@ def read_appname() -> str:
 
 
 def main() -> None:
+    assert __doc__ is not None
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--version", help="override the version in the manifest"

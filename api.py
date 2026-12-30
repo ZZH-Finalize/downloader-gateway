@@ -77,6 +77,7 @@ async def get_task(task_id: str) -> GetTaskResponse:
         progress=_task.progress,
         speed=_task.speed,
         eta=_task.eta,
+        metadata=_task.resolved_info
     )
 
 @app.delete(
