@@ -1,12 +1,14 @@
 {
     ".url": {
         "downloader-gateway.main": {
-            "title": "Downloader Gateway",
+            "title": "下载器网关",
             "icon": "images/icon-{0}.png",
-            "type": "url",
+            "type": "iframe",
+            "microApp": true,
+            "gatewaySocket": "app.sock",
+            "gatewayPrefix": "/app/downloader-gateway",
             "protocol": "http",
-            "port": "${wizard_port}",
-            "url": "/",
+            "url": "/app/downloader-gateway/",
             "allUsers": true
         }
     }

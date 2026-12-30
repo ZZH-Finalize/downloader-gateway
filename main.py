@@ -1,4 +1,4 @@
-import asyncio, logging, dirs
+import asyncio, logging, os, socket, dirs
 import plugin, capability, system_settings, task, log, api
 
 from argparse import ArgumentParser
@@ -44,15 +44,31 @@ async def main():
     import uvicorn
 
     log.main.info(f'starting server')
-    config = uvicorn.Config(api.app,
-                            host=system_settings.network.host,
-                            port=args.port,
-                            log_level=args.verbose)
-    server = uvicorn.Server(config)
+    http_config = uvicorn.Config(api.app,
+                                 host=system_settings.network.host,
+                                 port=args.port,
+                                 log_level=args.verbose)
+    http_server = uvicorn.Server(http_config)
+
+    # fnOS 统一网关: TRIM_APPDEST 已设置且平台支持 AF_UNIX 时,
+    # 额外在 ${TRIM_APPDEST}/app.sock 提供 HTTP unix socket 监听;
+    # Windows 开发机 (无 TRIM_APPDEST) 保持单 TCP 监听行为不变
+    uds_path = dirs.TARGET_PATH / 'app.sock'
+    unix_server = None
+    coros = [http_server.serve()]
+    if 'TRIM_APPDEST' in os.environ and hasattr(socket, 'AF_UNIX'):
+        unix_config = uvicorn.Config(api.app, uds=str(uds_path), log_level=args.verbose)
+        unix_server = uvicorn.Server(unix_config)
+        # 删除残留的旧 socket 文件, 避免 bind 报 "Address already in use"
+        uds_path.unlink(missing_ok=True)
+        coros.append(unix_server.serve())
+        log.main.info(f'uds: {uds_path}')
 
     try:
-        await server.serve()
+        await asyncio.gather(*coros)
     finally:
+        if unix_server is not None:
+            uds_path.unlink(missing_ok=True)
         system_settings.save()
 
 if __name__ == '__main__':

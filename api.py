@@ -18,6 +18,25 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+# fnOS 统一网关前缀: 网关转发时可能保留完整前缀路径, 也可能剥掉前缀,
+# 两种都要能路由。带前缀的请求在此剥掉前缀再交给路由;
+# TCP 直连请求不会带该前缀, 因此对直连无副作用。
+GATEWAY_PREFIX = '/app/downloader-gateway'
+
+class GatewayPrefixMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] == 'http':
+            path = scope.get('path', '')
+            if path == GATEWAY_PREFIX or path.startswith(GATEWAY_PREFIX + '/'):
+                scope = dict(scope)
+                scope['path'] = path[len(GATEWAY_PREFIX):] or '/'
+        await self.app(scope, receive, send)
+
+app.add_middleware(GatewayPrefixMiddleware)
+
 class DownloadArgs(BaseModel):
     url: str
 

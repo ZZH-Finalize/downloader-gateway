@@ -3,6 +3,9 @@ import vue from '@vitejs/plugin-vue'
 
 // 构建产物默认输出到 ui/dist, 与后端托管路径一致, 无需额外配置
 export default defineConfig({
+  // 相对资源路径: iframe 入口下文档路径带网关前缀 (/app/downloader-gateway/),
+  // 绝对路径 /assets/... 会绕过前缀导致资源 404
+  base: './',
   plugins: [vue()],
   server: {
     proxy: {

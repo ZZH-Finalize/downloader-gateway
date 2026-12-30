@@ -45,10 +45,19 @@ export function errMsg(e: unknown): string {
     return e instanceof Error ? e.message : String(e)
 }
 
+// 把 '/api/...' 解析为相对当前文档路径:
+// iframe 入口下文档路径为 /app/downloader-gateway/ → /app/downloader-gateway/api/...;
+// 直连 http://host:7000/ 与 vite dev 下文档路径为 / → /api/... (不变)
+function resolveApiPath(path: string): string {
+    const pathname = window.location.pathname
+    const base = pathname.endsWith('/') ? pathname : pathname + '/'
+    return base + path.replace(/^\//, '')
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
     let res: Response
     try {
-        res = await fetch(path, {
+        res = await fetch(resolveApiPath(path), {
             method,
             headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
             body: body !== undefined ? JSON.stringify(body) : undefined,
