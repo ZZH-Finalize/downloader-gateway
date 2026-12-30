@@ -46,7 +46,7 @@ async def resolve(_task: task.Task) -> capability.ResolveResult:
     cap = capability.lookup(capability.ResolveCapability, system_settings.resolver.id)
     return await cap.run(_task.url, _task.working_dir)
 
-async def download(link_type: stv.LinkType, _task: task.Task) -> capability.DownloadResult:
+async def do_download(link_type: stv.LinkType, _task: task.Task) -> capability.DownloadResult:
     _task.status = task.TaskStatus.DOWNLOADING
 
     match link_type:
@@ -148,6 +148,45 @@ def clean(_task: task.Task):
     elif not system_settings.generic.keep_files_when_failed:
         remove_cwd(_task)
 
+async def download(link_type: stv.LinkType, _task: task.Task) -> capability.DownloadResult:
+    # fetch history info
+    task_key = _task.hash()
+    history_info = await history.get(task_key)
+
+    message = ''
+
+    # 历史信息存在
+    if history_info is not None:
+        # 历史信息中的路径存在
+        if history_info.file_path.exists():
+            messages = [
+                '曾经下载过',
+                f'创建时间: {history_info.created_at}',
+                f'完成时间: {history_info.finished_at}',
+                f'url: {history_info.url}',
+                f'文件位于: {history_info.file_path.resolve()}',
+            ]
+
+            await _task.notify('\n'.join(messages))
+            # 跳过下载直接返回
+            return capability.DownloadResult(output_file=history_info.file_path)
+        # 历史信息中的路径不存在
+        else:
+            # 当前规则匹配到的文件存在, 说明用户自行移动了文件, 可能还更新了规则
+            target_path = _task.target_dir / history_info.file_path.name
+            if target_path.exists():
+                # 更新历史信息里的路径
+                history_info.file_path = target_path
+                await history.put(task_key, history_info)
+                await _task.notify(f'曾经下载过, 但文件在当前规则路径下找到(与记录不符), 已更新记录')
+                return capability.DownloadResult(output_file=target_path)
+            else:
+                message += '曾经下载过, 但文件已丢失\n'
+
+    message += f'文件将保存在: {_task.target_dir}'
+    await _task.notify(message)
+    return await do_download(link_type, _task)
+
 async def main(_task: task.Task):
     try:
         # 根据前缀解析链接
@@ -158,35 +197,10 @@ async def main(_task: task.Task):
 
         # resolve metadata
         _task.resolved_info = await resolve(_task)
-
-        # fetch history info
-        task_key = _task.hash()
-        history_info = await history.get(task_key)
-        if history_info is None or not history_info.file_path.exists():
-            if history_info is not None:
-                await history.delete(task_key)
-                await _task.notify(f'曾经下载过, 但文件已丢失')
-
-            # find final path
-            _task.target_dir = await file_manager(_task)
-            await _task.notify(f'解析成功\n文件将保存在: {_task.target_dir}')
-            # download
-            _task.download_info = await download(link_type, _task)
-        else:
-            _task.download_info = capability.DownloadResult(
-                output_file=history_info.file_path
-            )
-
-            messages = [
-                '曾经下载过',
-                f'创建时间: {history_info.created_at}',
-                f'完成时间: {history_info.finished_at}',
-                f'url: {history_info.url}',
-                f'文件位于: {history_info.file_path.resolve()}',
-            ]
-
-            await _task.notify('\n'.join(messages))
-
+        # find final path
+        _task.target_dir = await file_manager(_task)
+        # download
+        _task.download_info = await download(link_type, _task)
         # probe output file
         _task.media_info = await probe(_task)
         # task complete
