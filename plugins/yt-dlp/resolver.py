@@ -35,25 +35,36 @@ class Resolver(ResolveCapability[PluginMain]):
             '--skip-download'
         ]
 
-        proc = await self.plugin.run_process(url, working_dir, flags)
+        proc = None
 
-        if proc.stdout is None:
-            proc.terminate()
-            self.logger.error('process has no stdout')
-            raise ResolveError(f'yt-dlp process error (no stdout)')
+        try:
+            proc = await self.plugin.run_process(url, working_dir, flags)
 
-        stream_tasks = [
-            asyncio.create_task(drain(proc.stdout)),
-            asyncio.create_task(drain(proc.stderr))
-        ]
+            if proc.stdout is None:
+                self.logger.error('process has no stdout')
+                raise ResolveError(f'yt-dlp process error (no stdout)')
 
-        await proc.wait()
-        stdout, stderr = await asyncio.gather(*stream_tasks)
+            async with asyncio.TaskGroup() as tg:
+                stdout_task = tg.create_task(drain(proc.stdout))
+                stderr_task = tg.create_task(drain(proc.stderr))
 
-        if proc.returncode != 0:
-            raise ResolveError(f'stdout: {stdout}\nstderr: {stderr}')
+                await proc.wait()
 
-        info_file = next(working_dir.glob('*.json'))
+            stdout, stderr = stdout_task.result(), stderr_task.result()
+
+            if proc.returncode != 0:
+                raise ResolveError(f'stdout: {stdout}\nstderr: {stderr}')
+        finally:
+            if proc and proc.returncode is None:
+                self.logger.info('terminate yt-dlp')
+                proc.terminate()
+                await proc.wait()
+
+        try:
+            info_file = next(working_dir.glob('*.json'))
+        except StopIteration:
+            raise ResolveError('ffprobe does not output a json file')
+
         with open(info_file, 'r') as f:
             info = VideoInfo.model_validate_json(f.read())
 

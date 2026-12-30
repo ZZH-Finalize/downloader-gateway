@@ -117,18 +117,25 @@ class FFProbe(ProbeCapability[Main]):
 
         logger.debug(cmds)
 
-        proc = await asyncio.subprocess.create_subprocess_exec(
-            *cmds,
-            stdout = asyncio.subprocess.PIPE,
-            stderr = asyncio.subprocess.PIPE,
-        )
+        proc = None
+        try:
+            proc = await asyncio.subprocess.create_subprocess_exec(
+                *cmds,
+                stdout = asyncio.subprocess.PIPE,
+                stderr = asyncio.subprocess.PIPE,
+            )
 
-        stdout, stderr = await proc.communicate()
+            stdout, stderr = await proc.communicate()
 
-        if proc.returncode != 0:
-            msg = f'FFProbe failed: {stderr.decode('utf-8')}'
-            logger.error(msg)
-            raise ProbeError(msg)
+            if proc.returncode != 0:
+                msg = f'FFProbe failed: {stderr.decode('utf-8')}'
+                logger.error(msg)
+                raise ProbeError(msg)
+        finally:
+            if proc and proc.returncode is None:
+                self.logger.info('terminate ffprobe')
+                proc.terminate()
+                await proc.wait()
 
         try:
             probe_result = FFProbeResult.model_validate_json(stdout.decode('utf-8'))

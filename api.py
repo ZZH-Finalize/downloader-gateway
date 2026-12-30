@@ -108,7 +108,7 @@ async def get_task(task_id: str) -> GetTaskResponse:
 async def cancel_task(task_id: str):
     log.main.info(f'cancel task: {task_id}')
     try:
-        _task = task.remove(task_id)
+        _task = task.get(task_id)
         _task.cancel()
         await _task.notify(f'任务 [{_task.id}] 已取消!')
     except KeyError:

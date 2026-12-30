@@ -44,18 +44,16 @@ class Downloader(DownloadCapability[PluginMain]):
 
     async def exec_and_collect(self, proc: asyncio.subprocess.Process, progress_cb: PROGRESS_CB):
         if proc.stdout is None:
-            proc.terminate()
             self.logger.error('process has no stdout')
             raise DownloadError(f'yt-dlp process error (no stdout)')
 
-        stream_tasks = [
-            asyncio.create_task(pump(self.logger, proc.stdout, progress_cb)),
-            asyncio.create_task(drain(proc.stderr))
-        ]
+        async with asyncio.TaskGroup() as tg:
+            stdout_task = tg.create_task(pump(self.logger, proc.stdout, progress_cb))
+            stderr_task = tg.create_task(drain(proc.stderr))
 
-        await proc.wait()
+            await proc.wait()
 
-        final_filepath, err_msg = await asyncio.gather(*stream_tasks)
+        final_filepath, err_msg = stdout_task.result(), stderr_task.result()
 
         return proc.returncode, Path(final_filepath), err_msg
 
@@ -85,13 +83,20 @@ class Downloader(DownloadCapability[PluginMain]):
 
         flags.extend(settings.additional_options)
 
-        proc = await self.plugin.run_process(info.url, working_dir, flags)
-        returncode, final_filepath, err_msg = await self.exec_and_collect(proc, progress_cb)
+        proc = None
+        try:
+            proc = await self.plugin.run_process(info.url, working_dir, flags)
+            returncode, final_filepath, err_msg = await self.exec_and_collect(proc, progress_cb)
 
-        if returncode != 0:
-            if err_msg is not None:
-                raise DownloadError(err_msg)
-            raise DownloadError('Failed to download (no stderr msg)')
+            if returncode != 0:
+                if err_msg is not None:
+                    raise DownloadError(err_msg)
+                raise DownloadError('Failed to download (no stderr msg)')
+        finally:
+            if proc and proc.returncode is None:
+                self.logger.info('terminate yt-dlp')
+                proc.terminate()
+                await proc.wait()
 
         # 确保最终文件路径正确
         if not final_filepath.exists():
