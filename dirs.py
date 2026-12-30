@@ -11,7 +11,8 @@ DATA_PATH = VAR_PATH / 'data'
 TMP_PATH = Path(os.environ.get('TRIM_PKGTMP', 'tmp'))
 UI_DIST_PATH = TARGET_PATH / 'ui' / 'dist'
 
-SHARED_PATH = Path('shares' if 'TRIM_APP_STATUS' in os.environ else '.')
+SHARED_PATH_TOP = Path('shares' if 'TRIM_APP_STATUS' in os.environ else '.')
+SHARED_PATH = SHARED_PATH_TOP / os.environ.get('TRIM_APPNAME', '')
 MEDIA_PATH = SHARED_PATH / 'media'
 
 TASK_WORKING_PATH = TMP_PATH / 'tasks'

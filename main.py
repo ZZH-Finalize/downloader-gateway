@@ -1,10 +1,11 @@
 import asyncio, logging, os, socket
 import plugin, system_settings, log, api, dirs, history
 
+from pathlib import Path
 from argparse import ArgumentParser
 
 def parse_args():
-    parser = ArgumentParser('all-in-one-downloader', description='全能下载器')
+    parser = ArgumentParser('downloader-gateway', description='下载器网关')
 
     parser.add_argument('--host', dest='host', help='listen address', type=str,
                         default=system_settings.network.host)
@@ -30,6 +31,7 @@ async def main():
     log.main.info(f'proxy: {args.proxy}')
     system_settings.network.proxy = args.proxy
 
+    log.main.info(f'cwd: {Path('.').resolve()}')
     log.main.info(f'target: {dirs.TARGET_PATH}')
     log.main.info(f'var: {dirs.VAR_PATH}')
 
@@ -37,6 +39,7 @@ async def main():
     log.main.info(f'data: {dirs.DATA_PATH}')
     log.main.info(f'tmp: {dirs.TMP_PATH}')
     log.main.info(f'ui/dist: {dirs.UI_DIST_PATH}')
+    log.main.info(f'shared: {dirs.SHARED_PATH}')
     log.main.info(f'media: {dirs.MEDIA_PATH}')
 
     await history.open()
