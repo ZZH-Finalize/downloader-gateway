@@ -82,16 +82,16 @@ class PluginMain(Plugin[Settings]):
         ...
 
 class FileClassifier(FileManagerCapability[PluginMain]):
-    async def run(self, info: ResolveResult):
-        use_path = self.plugin.settings.fallback_path
-        info_dict = info.model_dump()
-
+    def match_rules(self, info_dict: dict):
         for rule in self.plugin.settings.rules:
             for condition in rule.conditions:
                 if op_map[condition.op](info_dict[condition.field], condition.value):
                     self.logger.info(f'命中规则: {condition}')
-                    use_path = rule.path
-                    break
+                    return rule.path
+
+    async def run(self, info: ResolveResult):
+        info_dict = info.model_dump()
+        use_path = self.match_rules(info_dict) or self.plugin.settings.fallback_path
 
         self.logger.debug(f'info: {info}')
         self.logger.debug(f'use_path: {use_path}')

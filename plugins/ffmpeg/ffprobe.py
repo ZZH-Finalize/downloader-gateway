@@ -35,8 +35,8 @@ class StreamBase(BaseModel):
     codec_tag_string: str
     codec_tag: str
 
-    disposition: dict
-    tags: dict
+    disposition: dict = Field(default_factory=dict)
+    tags: dict = Field(default_factory=dict)
 
 class MediaSteream(StreamBase):
     codec_name: str
