@@ -68,4 +68,9 @@ class Resolver(ResolveCapability[PluginMain]):
         with open(info_file, 'r') as f:
             info = VideoInfo.model_validate_json(f.read())
 
+        # move info file into plugin tmp path
+        task_tmp_path = self.plugin.tmp_path / calc_url_hash(info.url)
+        task_tmp_path.mkdir(exist_ok=True)
+        info_file.move_into(task_tmp_path)
+
         return ResolveResult.model_validate(info.model_dump())

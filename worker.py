@@ -182,6 +182,17 @@ async def download(link_type: stv.LinkType, _task: task.Task) -> capability.Down
                 return capability.DownloadResult(output_file=target_path)
             else:
                 message += '曾经下载过, 但文件已丢失\n'
+                # 删除历史信息, 本次下载相当于一次全新下载
+                await history.delete(task_key)
+    # 历史信息不存在
+    else:
+        assert _task.resolved_info is not None
+        target_path  = _task.target_dir / _task.resolved_info.title
+        # 没有记录, 但文件存在, 说明是在引入历史记录功能之前下载的, 或者用户自己下载的
+        if target_path.exists():
+            # 返回下载输出文件路径, complete的时候就会进入数据库
+            await _task.notify(f'没有历史记录, 但文件已经存在, 本次跳过下载并新增历史记录')
+            return capability.DownloadResult(output_file=target_path)
 
     message += f'文件将保存在: {_task.target_dir}'
     await _task.notify(message)

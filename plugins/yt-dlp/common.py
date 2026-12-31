@@ -7,6 +7,11 @@ if TYPE_CHECKING:
 else:
     PluginMain = TypeVar('PluginMain')
 
+from hashlib import md5 as hash_func
+
+def calc_url_hash(url: str) -> str:
+    return hash_func(url.encode('utf-8')).hexdigest()[:16]
+
 async def display(stream: asyncio.StreamReader | None):
     if stream is None:
         return None

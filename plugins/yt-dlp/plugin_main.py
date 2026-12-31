@@ -65,8 +65,8 @@ class PluginMain(Plugin[Settings]):
 
     async def run_process(self, url, working_dir: Path, flags: list[str]):
         cmds = ['yt-dlp']
-        cmds.extend(flags)
         cmds.extend(self.get_proxy_cookie())
+        cmds.extend(flags)
         cmds.append(url)
 
         self.logger.debug(f'final cmd: {' '.join(cmds)}')

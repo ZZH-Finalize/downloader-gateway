@@ -1,4 +1,4 @@
-import asyncio, os
+import asyncio, shutil
 import standard_values as stv
 import log, system_settings
 
@@ -81,6 +81,15 @@ class Downloader(DownloadCapability[PluginMain]):
         if info.platform != 'twitter':
             flags.extend(['-t', settings.container])
 
+        info_file_path = None
+        try:
+            task_tmp_path = self.plugin.tmp_path / calc_url_hash(info.url)
+            info_file_path = next(task_tmp_path.glob('*.json'))
+            flags.extend(['--load-info-json', str(info_file_path.resolve())])
+            self.logger.info(f'reuse metadata file: {info_file_path}')
+        except Exception as e:
+            self.logger.warning(f'reuse metadata file failed\n{e}')
+
         flags.extend(settings.additional_options)
 
         proc = None
@@ -97,6 +106,10 @@ class Downloader(DownloadCapability[PluginMain]):
                 self.logger.info('terminate yt-dlp')
                 proc.terminate()
                 await proc.wait()
+
+            if info_file_path is not None:
+                self.logger.debug(f'clean metadata dir: {info_file_path.parent}')
+                shutil.rmtree(info_file_path.parent, ignore_errors=True)
 
         # 确保最终文件路径正确
         if not final_filepath.exists():
