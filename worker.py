@@ -157,8 +157,10 @@ async def download(link_type: stv.LinkType, _task: task.Task) -> capability.Down
 
     # 历史信息存在
     if history_info is not None:
+        log.main.debug('history info exist')
         # 历史信息中的路径存在
         if history_info.file_path.exists():
+            log.main.debug(f'history file exist: {history_info.file_path}')
             messages = [
                 '曾经下载过',
                 f'创建时间: {history_info.created_at}',
@@ -175,24 +177,44 @@ async def download(link_type: stv.LinkType, _task: task.Task) -> capability.Down
             # 当前规则匹配到的文件存在, 说明用户自行移动了文件, 可能还更新了规则
             target_path = _task.target_dir / history_info.file_path.name
             if target_path.exists():
+                log.main.debug(f'history file not exist, but {target_path} is exist')
                 # 更新历史信息里的路径
                 history_info.file_path = target_path
                 await history.put(task_key, history_info)
                 await _task.notify(f'曾经下载过, 但文件在当前规则路径下找到(与记录不符), 已更新记录')
                 return capability.DownloadResult(output_file=target_path)
             else:
+                log.main.debug(f'history file not exist and {target_path} is not exist')
                 message += '曾经下载过, 但文件已丢失\n'
                 # 删除历史信息, 本次下载相当于一次全新下载
                 await history.delete(task_key)
     # 历史信息不存在
     else:
         assert _task.resolved_info is not None
-        target_path  = _task.target_dir / _task.resolved_info.title
-        # 没有记录, 但文件存在, 说明是在引入历史记录功能之前下载的, 或者用户自己下载的
-        if target_path.exists():
+        log.main.debug(f'history info does not exist, try to glob: {_task.target_dir}')
+        target_path = None
+        from annotationlib import Format
+        from typing import get_args
+
+        search_exts: list[str] = []
+
+        for e in get_args(stv.Container.evaluate_value(Format.VALUE)):
+            for c in e:
+                search_exts.append(c.value)
+
+        for ext in search_exts:
+            try:
+                target_path = next(_task.target_dir.glob(f'*.{ext}'))
+                break
+            except Exception as e:
+                log.main.exception(f'glob fail: {ext}')
+
+        if target_path is not None and target_path.exists():
             # 返回下载输出文件路径, complete的时候就会进入数据库
             await _task.notify(f'没有历史记录, 但文件已经存在, 本次跳过下载并新增历史记录')
             return capability.DownloadResult(output_file=target_path)
+        else:
+            log.main.debug('target path not exist')
 
     message += f'文件将保存在: {_task.target_dir}'
     await _task.notify(message)
