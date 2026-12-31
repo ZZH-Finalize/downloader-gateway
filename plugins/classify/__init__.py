@@ -8,14 +8,6 @@ from capability import *
 from pydantic import BaseModel, Field
 from enum import StrEnum
 
-class TaskField(StrEnum):
-    URL = 'url'
-    TITLE = 'title'
-    PLATFORM = 'platform'
-    AUTHOR = 'author'
-    EXT = 'ext'
-    DURATION = 'duration'
-
 class MatchOperator(StrEnum):
     # equal
     EQ = 'EQ'
@@ -55,7 +47,8 @@ op_map = {
 }
 
 class Match(BaseModel):
-    field: TaskField = Field(description='任务信息字段, 通常由探测插件给出')
+    field: str = Field(description='任务信息字段, 通常由探测插件给出',
+                       json_schema_extra={"enum": list(ResolveResult.model_fields.keys())})
     op: MatchOperator = Field(description='操作符')
     value: str = Field(description='值')
 

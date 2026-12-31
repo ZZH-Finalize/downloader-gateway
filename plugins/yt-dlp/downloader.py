@@ -90,7 +90,13 @@ class Downloader(DownloadCapability[PluginMain]):
         except Exception as e:
             self.logger.warning(f'reuse metadata file failed\n{e}')
 
-        flags.extend(settings.additional_options)
+        # 添加所有平台的flags
+        flags.extend(settings.platform_flags.all.downloader)
+
+        # 添加特定平台的flags
+        platform_flags: list[str] | None = getattr(settings.platform_flags, info.platform)
+        if platform_flags is not None:
+            flags.extend(platform_flags)
 
         proc = None
         try:

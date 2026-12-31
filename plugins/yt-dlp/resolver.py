@@ -35,8 +35,10 @@ class Resolver(ResolveCapability[PluginMain]):
             '--skip-download'
         ]
 
-        proc = None
+        # 添加所有平台的flags
+        flags.extend(settings.platform_flags.all.resolver)
 
+        proc = None
         try:
             proc = await self.plugin.run_process(url, working_dir, flags)
 
